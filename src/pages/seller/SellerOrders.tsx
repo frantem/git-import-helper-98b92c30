@@ -114,8 +114,7 @@ export default function SellerOrders() {
       .select(`
         id, quantity, unit_price, status, confirmed_at, variant_label, custom_fields,
         product:products(id, title, slug),
-        order:orders(id, created_at, status, delivery_type, delivery_address, delivery_date, notes, estimated_delivery_time, payment_method, confirmation_method, buyer_id, referrer_farmer_id, guest_name, guest_phone,
-        )
+        order:orders(id, created_at, status, delivery_type, delivery_address, delivery_date, notes, estimated_delivery_time, payment_method, confirmation_method, buyer_id, referrer_farmer_id, guest_name, guest_phone)
       `)
       .eq("farmer_id", farmer.id)
       .order("created_at", { ascending: false });

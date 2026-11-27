@@ -52,13 +52,12 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Order + pickup point
+    // Order
     const { data: order, error: orderErr } = await supabase
       .from("orders")
       .select(`id, buyer_id, total_amount, delivery_type, delivery_address, delivery_cost, delivery_date,
         estimated_delivery_time, payment_method, notes,
-        guest_name, guest_phone, guest_contact_method,
-        pickup_point:pickup_points(name, address)`)
+        guest_name, guest_phone, guest_contact_method`)
       .eq("id", orderId)
       .single();
     if (orderErr || !order) throw orderErr || new Error("Order not found");
@@ -162,8 +161,7 @@ Deno.serve(async (req) => {
         adminLines.push(`Вы выбрали ${order.delivery_type === "europochta" ? "Европочту" : "Белпочту"}.`);
         if (order.delivery_address) adminLines.push(`Отделение: ${order.delivery_address}`);
       } else {
-        const pp = (order.pickup_point as any)?.name || "пункт выдачи";
-        adminLines.push(`Вы выбрали самовывоз из «${pp}».`);
+        adminLines.push(`Вы выбрали самовывоз.`);
       }
       if (dateTimeLine) adminLines.push(dateTimeLine);
       adminLines.push(paymentLine);

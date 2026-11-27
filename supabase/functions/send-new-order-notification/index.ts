@@ -68,22 +68,8 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    // Create Supabase client with user's auth context
-    const supabaseClient = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    // Verify user is authenticated
-    const {
-      data: { user },
-      error: userError,
-    } = await supabaseClient.auth.getUser();
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: "Invalid authentication" }), {
-        status: 401,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
+    // Guest checkout calls this function with the anon key and no user session,
+    // so we only require a Bearer token and do not verify auth.getUser() here.
 
     // Parse request body
     const { order_id }: NewOrderNotificationRequest = await req.json();
@@ -112,7 +98,8 @@ const handler = async (req: Request): Promise<Response> => {
         delivery_type,
         delivery_address,
         delivery_cost,
-        pickup_point:pickup_points(name)
+        guest_name,
+        guest_phone
       `,
       )
       .eq("id", order_id)
@@ -126,12 +113,14 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    // Fetch buyer's profile
-    const { data: buyerProfile } = await supabaseAdmin
-      .from("profiles")
-      .select("full_name, phone, email")
-      .eq("user_id", order.buyer_id)
-      .single();
+    // Fetch buyer's profile (guests have no buyer_id)
+    const { data: buyerProfile } = order.buyer_id
+      ? await supabaseAdmin
+          .from("profiles")
+          .select("full_name, phone, email")
+          .eq("user_id", order.buyer_id)
+          .maybeSingle()
+      : { data: null };
 
     // Fetch order items with product info
     const { data: orderItems } = await supabaseAdmin
@@ -169,22 +158,22 @@ const handler = async (req: Request): Promise<Response> => {
 
     const itemsList = items.map(formatItemDetails).join("\n");
 
-    const buyerName = buyerProfile?.full_name || "Покупатель";
-    const buyerPhone = buyerProfile?.phone || "не указан";
-    const pickupPointData = order.pickup_point as unknown as { name: string } | null;
-    const pickupPointName = pickupPointData?.name || "не указан";
+    const buyerName = ((order as any).guest_name || buyerProfile?.full_name || "Покупатель").trim();
+    const buyerPhone = String((order as any).guest_phone || buyerProfile?.phone || "не указан").trim();
 
     // Delivery type info
-    const deliveryType = (order as any).delivery_type || "pickup";
+    const deliveryType = (order as any).delivery_type || "self";
     const deliveryAddress = (order as any).delivery_address || null;
     const deliveryCost = (order as any).delivery_cost || 0;
 
     const deliveryTypeText =
-      deliveryType === "pickup"
-        ? `📦 Пункт выдачи: ${pickupPointName}`
-        : deliveryType === "courier"
-          ? `🚗 Доставка: ${deliveryAddress || "адрес не указан"}`
-          : "🏠 Самовывоз";
+      deliveryType === "courier"
+        ? `🚗 Доставка: ${deliveryAddress || "адрес не указан"}`
+        : deliveryType === "europochta"
+          ? `📦 Европочта: ${deliveryAddress || "адрес не указан"}`
+          : deliveryType === "belpost"
+            ? `📦 Белпочта: ${deliveryAddress || "адрес не указан"}`
+            : "🏠 Самовывоз";
 
     const deliveryCostText = deliveryCost > 0 ? ` (+${Math.floor(deliveryCost / 100)} р. за доставку)` : "";
 
@@ -237,7 +226,8 @@ const handler = async (req: Request): Promise<Response> => {
           const farmerEmailHtml = `
             <h1>🛒 Новый заказ для вас!</h1>
             <p><strong>Покупатель:</strong> ${buyerName}</p>
-            <p><strong>Пункт выдачи:</strong> ${pickupPointName}</p>
+            <p><strong>Телефон:</strong> ${buyerPhone}</p>
+            <p><strong>Доставка:</strong> ${deliveryTypeText}</p>
             <h3>Ваши товары в заказе:</h3>
             <pre>${farmerItemsList}</pre>
           `;
