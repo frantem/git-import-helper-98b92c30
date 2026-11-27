@@ -97,6 +97,7 @@ export default function SellerProducts() {
   const [productAddons, setProductAddons] = useState<AddonLocal[]>([]);
   const [mainPriceInput, setMainPriceInput] = useState("");
   const [variantPriceInputs, setVariantPriceInputs] = useState<Record<number, string>>({});
+  const [sizeInput, setSizeInput] = useState("");
 
   useEffect(() => {
     if (authLoading) return;

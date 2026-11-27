@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
 
   if (existingProfile?.user_id) {
     userId = existingProfile.user_id;
-    const { data: authUserData, error: authUserError } = await admin.auth.admin.getUserById(userId);
+    const { data: authUserData, error: authUserError } = await admin.auth.admin.getUserById(existingProfile.user_id);
 
     if (authUserError || !authUserData?.user?.email) {
       console.error("getUserById error:", authUserError);
