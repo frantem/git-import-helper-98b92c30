@@ -16,3 +16,8 @@ it("keeps composition and shelf life required", () => {
   strictEqual(hasRequiredFoodDetails({ composition: "", shelf_life: "3 дня" }), false);
   strictEqual(hasRequiredFoodDetails({ composition: "Мука", shelf_life: " " }), false);
 });
+it("handles null and undefined details safely", () => {
+  strictEqual(hasRequiredFoodDetails({ composition: null, shelf_life: null }), false);
+  strictEqual(hasRequiredFoodDetails({ composition: "Тест", shelf_life: null }), false);
+  strictEqual(hasRequiredFoodDetails(undefined), false);
+});

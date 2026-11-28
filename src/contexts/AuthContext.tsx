@@ -42,8 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
         
         if (session?.user) {
-          // Fetch user roles - use setTimeout to avoid deadlock with RLS
-          setTimeout(async () => {
+          try {
             const { data: roles, error } = await supabase
               .from("user_roles")
               .select("role")
@@ -57,12 +56,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               // Default to buyer if no role found
               setRole("buyer");
             }
-          }, 0);
+          } catch (e) {
+            console.error("Error fetching user roles:", e);
+            setRole("buyer");
+          } finally {
+            setIsLoading(false);
+          }
         } else {
           setRole(null);
+          setIsLoading(false);
         }
-        
-        setIsLoading(false);
       }
     );
 

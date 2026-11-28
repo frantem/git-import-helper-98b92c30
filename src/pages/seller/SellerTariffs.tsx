@@ -33,6 +33,7 @@ export default function SellerTariffs() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate("/auth"); return; }
+    if (role === null) return; // ждём определения роли
     if (role !== "seller" && role !== "admin") navigate("/");
   }, [user, role, authLoading, navigate]);
 

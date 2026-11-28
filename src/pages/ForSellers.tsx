@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Instagram, Menu, Plus, Send, X } from "lucide-re
 import { SEO } from "@/components/SEO";
 import { SellerVideoCard } from "@/components/sellers/SellerVideoCard";
 import { CardCarousel, FeatureCard, ReviewCard } from "@/components/sellers/CardCarousel";
+import { useAuth } from "@/contexts/AuthContext";
 
 import bakery from "@/assets/sellers-bakery.jpg";
 import cheese from "@/assets/sellers-cheese.jpg";
@@ -477,6 +478,8 @@ const faq = [
 /* ------------------------------------------------------------------ */
 
 export default function ForSellers() {
+  const { user, role } = useAuth();
+  const isSeller = Boolean(user && (role === "seller" || role === "admin"));
   const [menuOpen, setMenuOpen] = useState(false);
   const [heroSlide, setHeroSlide] = useState(0);
   const [heroKey, setHeroKey] = useState(0);
@@ -555,10 +558,10 @@ export default function ForSellers() {
 
           <div className="flex items-center gap-2">
             <Link
-              to="/auth"
+              to={isSeller ? "/seller" : "/auth"}
               className="inline-flex rounded-full bg-[#E9E7E1] px-4 py-2 text-[13px] font-medium text-[#1A1A1A] transition-colors hover:bg-[#DEDBD3] sm:px-5 sm:py-2.5 sm:text-[13.5px]"
             >
-              Войти
+              {isSeller ? "В магазин" : "Войти"}
             </Link>
             <Link
               to={applicationPath}

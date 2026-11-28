@@ -1,5 +1,8 @@
-export function hasRequiredFoodDetails(details: { composition: string; shelf_life: string }): boolean {
-  return Boolean(details.composition.trim() && details.shelf_life.trim());
+export function hasRequiredFoodDetails(
+  details?: { composition?: string | null; shelf_life?: string | null } | null,
+): boolean {
+  if (!details) return false;
+  return Boolean(details.composition?.trim() && details.shelf_life?.trim());
 }
 
 export function optionalNutrition(value: string | number | null | undefined): number | null {

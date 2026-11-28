@@ -33,6 +33,8 @@ interface Product {
   image_url: string | null;
   description: string | null;
   category_label: string | null;
+  composition?: string | null;
+  shelf_life?: string | null;
   is_active: boolean;
 }
 
@@ -102,6 +104,7 @@ export default function SellerProducts() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate("/auth"); return; }
+    if (role === null) return; // ждём определения роли
     if (role !== "seller" && role !== "admin") { navigate("/"); return; }
     fetchData();
   }, [user, role, authLoading]);
@@ -200,7 +203,7 @@ export default function SellerProducts() {
         title: productForm.title, description: productForm.description || null,
         price: priceInKopecks, old_price: oldPriceInKopecks, unit: isApparel ? "шт" : mainVariant.label,
         image_url: productForm.image_url || null,
-        category_label: productForm.category_label.trim() || null,
+        category_label: (productForm.category_label ?? "").trim() || null,
         farmer_id: farmerId, prep_time_minutes: productForm.prep_time_minutes || 0,
         order_lead_time_hours: productForm.order_lead_time_hours || 0,
         composition: productForm.composition || null,
@@ -360,6 +363,7 @@ export default function SellerProducts() {
     setProductForm({ title: "", description: "", category_label: "", image_url: "", prep_time_minutes: "" as any, order_lead_time_hours: "" as any, composition: "", calories: "" as any, protein: "" as any, fat: "" as any, carbs: "" as any, shelf_life: "" });
     setMainPriceInput("");
     setVariantPriceInputs({});
+    setSizeInput("");
     setProductAddons([]);
   };
 

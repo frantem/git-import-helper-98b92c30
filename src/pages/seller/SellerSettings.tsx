@@ -67,6 +67,7 @@ export default function SellerSettings() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate("/auth"); return; }
+    if (role === null) return; // ждём определения роли
     if (role !== "seller" && role !== "admin") { navigate("/"); return; }
 
     const fetchData = async () => {

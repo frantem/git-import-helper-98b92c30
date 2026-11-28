@@ -8,21 +8,9 @@ import { Header } from "@/components/Header";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { trackMetaEvent } from "@/lib/metaPixel";
-import { PhoneAuthForm } from "@/components/PhoneAuthForm";
 import { EmailOtpForm } from "@/components/EmailOtpForm";
 
-type Tab = "phone" | "email";
 type EmailMode = "login" | "register" | "forgot";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,15 +22,7 @@ export default function Auth() {
   const initialMode = searchParams.get("mode");
   const isReset = initialMode === "reset";
 
-  const [tab, setTab] = useState<Tab>("email");
   const [emailMode, setEmailMode] = useState<EmailMode>("login");
-
-  // Phone flow state
-  const [phoneRegisterMode, setPhoneRegisterMode] = useState<"login" | "register">("login");
-  const [pendingPhone, setPendingPhone] = useState<string>("");
-  const [notFoundDialogOpen, setNotFoundDialogOpen] = useState(false);
-  const [existsDialogOpen, setExistsDialogOpen] = useState(false);
-  const [autoSendKey, setAutoSendKey] = useState(0); // remount key to trigger auto-send
 
   // Email login
   const [emailLogin, setEmailLogin] = useState({ email: "", password: "" });
@@ -96,29 +76,6 @@ export default function Auth() {
     });
     return () => subscription.unsubscribe();
   }, [isReset]);
-
-  // ---- Phone callbacks ----
-  const handlePhoneNotFound = (phone: string) => {
-    setPendingPhone(phone);
-    setNotFoundDialogOpen(true);
-  };
-
-  const handlePhoneExists = (phone: string) => {
-    setPendingPhone(phone);
-    setExistsDialogOpen(true);
-  };
-
-  const confirmRegister = () => {
-    setNotFoundDialogOpen(false);
-    setPhoneRegisterMode("register");
-    setAutoSendKey((k) => k + 1);
-  };
-
-  const confirmLoginInstead = () => {
-    setExistsDialogOpen(false);
-    setPhoneRegisterMode("login");
-    setAutoSendKey((k) => k + 1);
-  };
 
   // ---- Email login ----
   const handleEmailLogin = async (e: React.FormEvent) => {
@@ -235,59 +192,8 @@ export default function Auth() {
       <main className="container mx-auto px-4 py-8">
         <div className="mx-auto max-w-md">
           <div className="rounded-2xl bg-card p-6 shadow-lg">
-            {/* Toggle */}
-            <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-              <button
-                type="button"
-                onClick={() => { setTab("email"); setEmailMode("login"); }}
-                className={`rounded-md py-2 text-sm font-medium transition ${
-                  tab === "email" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground"
-                }`}
-              >
-                По Email
-              </button>
-              <button
-                type="button"
-                onClick={() => { setTab("phone"); setPhoneRegisterMode("login"); }}
-                className={`rounded-md py-2 text-sm font-medium transition ${
-                  tab === "phone" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground"
-                }`}
-              >
-                По телефону
-              </button>
-            </div>
-
-            {/* ---- PHONE TAB ---- */}
-            {tab === "phone" && (
-              <>
-                <h1 className="mb-2 text-center text-2xl font-bold">
-                  {phoneRegisterMode === "register" ? "Регистрация" : "Вход по телефону"}
-                </h1>
-                <p className="mb-6 text-center text-sm text-muted-foreground">
-                  {phoneRegisterMode === "register"
-                    ? "Создаём новый аккаунт"
-                    : "Введите номер — пришлём SMS-код"}
-                </p>
-                <PhoneAuthForm
-                  key={`phone-${phoneRegisterMode}-${autoSendKey}`}
-                  mode={phoneRegisterMode}
-                  initialPhone={pendingPhone || undefined}
-                  autoSend={autoSendKey > 0 && !!pendingPhone}
-                  onAccountNotFound={handlePhoneNotFound}
-                  onAccountExists={handlePhoneExists}
-                  onSuccess={goAfterAuth}
-                />
-                <p className="mt-6 text-center text-xs text-muted-foreground">
-                  Продолжая, вы соглашаетесь с{" "}
-                  <a href="/privacy-policy" className="text-primary hover:underline">
-                    политикой конфиденциальности
-                  </a>
-                </p>
-              </>
-            )}
-
-            {/* ---- EMAIL TAB ---- */}
-            {tab === "email" && emailMode === "login" && (
+            {/* ---- EMAIL LOGIN ---- */}
+            {emailMode === "login" && (
               <>
                 <h1 className="mb-6 text-center text-2xl font-bold">Вход по Email</h1>
                 <form onSubmit={handleEmailLogin} className="space-y-4">
@@ -338,7 +244,7 @@ export default function Auth() {
               </>
             )}
 
-            {tab === "email" && emailMode === "register" && (
+            {emailMode === "register" && (
               <>
                 <button type="button" onClick={() => setEmailMode("login")}
                   className="mb-4 flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
@@ -349,7 +255,7 @@ export default function Auth() {
               </>
             )}
 
-            {tab === "email" && emailMode === "forgot" && (
+            {emailMode === "forgot" && (
               <>
                 <button type="button" onClick={() => setEmailMode("login")}
                   className="mb-4 flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
@@ -362,41 +268,6 @@ export default function Auth() {
           </div>
         </div>
       </main>
-      
-
-      {/* Phone not found → register? */}
-      <AlertDialog open={notFoundDialogOpen} onOpenChange={setNotFoundDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Аккаунт не найден</AlertDialogTitle>
-            <AlertDialogDescription>
-              Номер <span className="font-medium">{pendingPhone}</span> ещё не зарегистрирован.
-              Хотите создать новый аккаунт? Мы отправим SMS-код для подтверждения.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmRegister}>Да, зарегистрироваться</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Phone exists when trying to register */}
-      <AlertDialog open={existsDialogOpen} onOpenChange={setExistsDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Аккаунт уже существует</AlertDialogTitle>
-            <AlertDialogDescription>
-              На номер <span className="font-medium">{pendingPhone}</span> уже зарегистрирован аккаунт.
-              Хотите войти?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmLoginInstead}>Да, войти</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
