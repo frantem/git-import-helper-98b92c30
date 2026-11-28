@@ -1,5 +1,5 @@
 // Edge Function: verify-email-otp
-// Verifies a 6-digit email code, creates a new auth user with password,
+// Verifies a 4-digit email code, creates a new auth user with password,
 // and returns session tokens for client-side auth.setSession.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
   const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
 
   if (!isValidEmail(email)) return jsonResponse({ success: false, error: "Некорректный Email" });
-  if (!/^\d{6}$/.test(code)) return jsonResponse({ success: false, error: "Код должен состоять из 6 цифр" });
+  if (!/^\d{4}$/.test(code)) return jsonResponse({ success: false, error: "Код должен состоять из 4 цифр" });
 
   if (purpose === "register") {
     if (password.length < 6) return jsonResponse({ success: false, error: "Пароль должен быть минимум 6 символов" });
@@ -113,15 +113,13 @@ Deno.serve(async (req) => {
 
   // ===== PASSWORD RESET BRANCH =====
   if (purpose === "password_reset") {
-    // Find existing user by email
-    let foundUserId: string | null = null;
-    for (let page = 1; page <= 50 && !foundUserId; page++) {
-      const { data: list } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-      if (!list?.users || list.users.length === 0) break;
-      const found = list.users.find((u) => u.email?.toLowerCase() === email);
-      if (found) foundUserId = found.id;
-      if (list.users.length < 200) break;
-    }
+    // Find existing user by email via profiles
+    const { data: prof } = await admin
+      .from("profiles")
+      .select("user_id")
+      .ilike("email", email)
+      .maybeSingle();
+    const foundUserId = prof?.user_id ?? null;
     if (!foundUserId) {
       return jsonResponse({ success: false, error: "Аккаунт не найден" });
     }
@@ -154,18 +152,7 @@ Deno.serve(async (req) => {
   }
 
   // ===== REGISTER BRANCH =====
-  // Double-check email isn't taken (race protection)
-  for (let page = 1; page <= 50; page++) {
-    const { data: list } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-    if (!list?.users || list.users.length === 0) break;
-    const found = list.users.find((u) => u.email?.toLowerCase() === email);
-    if (found) {
-      return jsonResponse({ success: false, error: "Этот Email уже зарегистрирован." });
-    }
-    if (list.users.length < 200) break;
-  }
-
-  // Create user with email already confirmed
+  // createUser сам вернёт ошибку, если email уже занят — отдельный listUsers не нужен.
   const createResult = await admin.auth.admin.createUser({
     email,
     password,
@@ -173,8 +160,19 @@ Deno.serve(async (req) => {
     user_metadata: { full_name: fullName },
   });
 
-  if (createResult.error || !createResult.data.user) {
+  if (createResult.error) {
+    if (
+      createResult.error.message.includes("already been registered") ||
+      (createResult.error as { code?: string }).code === "email_exists"
+    ) {
+      return jsonResponse({ success: false, error: "Этот Email уже зарегистрирован. Войдите в аккаунт." });
+    }
     console.error("createUser error:", createResult.error);
+    return jsonResponse({ success: false, error: "Не удалось создать аккаунт: " + createResult.error.message });
+  }
+
+  if (!createResult.data.user) {
+    console.error("createUser returned no user");
     return jsonResponse({ success: false, error: "Не удалось создать аккаунт" });
   }
 

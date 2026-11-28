@@ -72,7 +72,7 @@ export function SellerOnboarding() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [contactPhone, setContactPhone] = useState("");
-  const [code, setCode] = useState(["", "", "", "", "", ""]);
+  const [code, setCode] = useState(["", "", "", ""]);
   const [storeName, setStoreName] = useState("");
   const [storeType, setStoreType] = useState<StoreType>("food");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -136,7 +136,7 @@ export function SellerOnboarding() {
         return;
       }
       setResendIn(response.retry_after ?? 60);
-      setCode(["", "", "", "", "", ""]);
+      setCode(["", "", "", ""]);
       setStep("code");
       window.setTimeout(() => codeRefs.current[0]?.focus(), 80);
     } catch {
@@ -167,7 +167,7 @@ export function SellerOnboarding() {
 
       if (invokeError || !response?.success || !response.access_token || !response.refresh_token) {
         setError(response?.error || "Неверный код");
-        setCode(["", "", "", "", "", ""]);
+        setCode(["", "", "", ""]);
         return;
       }
 
@@ -208,12 +208,12 @@ export function SellerOnboarding() {
     }
     const next = [...code];
     digits.split("").forEach((digit, offset) => {
-      if (index + offset < 6) next[index + offset] = digit;
+      if (index + offset < 4) next[index + offset] = digit;
     });
     setCode(next);
     const filled = next.join("");
-    if (filled.length === 6) void verifyCode(filled);
-    else codeRefs.current[Math.min(index + digits.length, 5)]?.focus();
+    if (filled.length === 4) void verifyCode(filled);
+    else codeRefs.current[Math.min(index + digits.length, 3)]?.focus();
   };
 
   const uploadLogo = async (file: File) => {
@@ -429,7 +429,7 @@ export function SellerOnboarding() {
                 Введите код
               </h1>
               <p className="mt-2 text-[14px] leading-snug text-[#6B655C]">
-                Мы отправили 6 цифр на {email.trim().toLowerCase()}
+                Мы отправили 4 цифры на {email.trim().toLowerCase()}
               </p>
             </div>
 
@@ -451,7 +451,7 @@ export function SellerOnboarding() {
                   autoComplete={index === 0 ? "one-time-code" : "off"}
                   maxLength={1}
                   aria-label={`Цифра ${index + 1}`}
-                  className="h-14 w-12 rounded-xl border border-[#E7E2D8] bg-white text-center text-[22px] font-bold text-[#1A1A1A] outline-none focus:border-[#E5453D]"
+                  className="h-16 w-14 rounded-xl border border-[#E7E2D8] bg-white text-center text-[26px] font-bold text-[#1A1A1A] outline-none focus:border-[#E5453D]"
                 />
               ))}
             </div>

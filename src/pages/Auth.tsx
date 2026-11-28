@@ -9,9 +9,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { trackMetaEvent } from "@/lib/metaPixel";
-import { EmailOtpForm } from "@/components/EmailOtpForm";
 
-type EmailMode = "login" | "register" | "forgot";
+type EmailMode = "login" | "forgot";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isNetworkError = (msg: string) =>
@@ -219,9 +218,12 @@ export default function Auth() {
                       className="text-muted-foreground hover:text-primary hover:underline">
                       Забыли пароль?
                     </button>
-                    <button type="button" onClick={() => setEmailMode("register")}
-                      className="text-primary hover:underline">
-                      Нет аккаунта? Зарегистрируйтесь
+                    <button
+                      type="button"
+                      onClick={() => navigate("/seller-application")}
+                      className="text-primary hover:underline font-medium"
+                    >
+                      Создать магазин (регистрация продавца)
                     </button>
                   </div>
                   <div className="relative my-2">
@@ -241,17 +243,6 @@ export default function Auth() {
                     Войти через Google
                   </Button>
                 </form>
-              </>
-            )}
-
-            {emailMode === "register" && (
-              <>
-                <button type="button" onClick={() => setEmailMode("login")}
-                  className="mb-4 flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
-                  <ArrowLeft className="h-4 w-4" /> Назад
-                </button>
-                <h1 className="mb-6 text-center text-2xl font-bold">Регистрация по Email</h1>
-                <EmailOtpForm onSuccess={goAfterAuth} />
               </>
             )}
 
@@ -311,7 +302,7 @@ function EmailPasswordResetForm({ onSuccess }: { onSuccess: () => void }) {
 
   const verify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\d{6}$/.test(code)) { toast.error("Код состоит из 6 цифр"); return; }
+    if (!/^\d{4}$/.test(code)) { toast.error("Код состоит из 4 цифр"); return; }
     if (newPassword.length < 6) { toast.error("Пароль минимум 6 символов"); return; }
     setIsVerifying(true);
     try {
@@ -350,7 +341,7 @@ function EmailPasswordResetForm({ onSuccess }: { onSuccess: () => void }) {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="example@mail.com" autoComplete="email" />
           <p className="text-xs text-muted-foreground">
-            Отправим 6-значный код на ваш Email для сброса пароля.
+            Отправим 4-значный код на ваш Email для сброса пароля.
           </p>
         </div>
         <Button type="button" className="w-full" onClick={sendCode} disabled={isSending}>
@@ -373,9 +364,9 @@ function EmailPasswordResetForm({ onSuccess }: { onSuccess: () => void }) {
       <div className="space-y-2">
         <Label htmlFor="fcode">Код из письма *</Label>
         <Input id="fcode" type="text" inputMode="numeric" autoComplete="one-time-code"
-          maxLength={6} value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          placeholder="000000" required />
+          maxLength={4} value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          placeholder="0000" required />
       </div>
       <div className="space-y-2">
         <Label htmlFor="fnp">Новый пароль *</Label>

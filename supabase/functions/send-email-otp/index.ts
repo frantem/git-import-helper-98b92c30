@@ -1,5 +1,5 @@
 // Edge Function: send-email-otp
-// Sends a 6-digit verification code to an email for new account registration.
+// Sends a 4-digit verification code to an email for new account registration.
 // Public endpoint (no JWT) — rate limited per email.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -35,7 +35,7 @@ async function hashCode(code: string, email: string): Promise<string> {
 function generateCode(): string {
   const arr = new Uint32Array(1);
   crypto.getRandomValues(arr);
-  return (arr[0] % 1000000).toString().padStart(6, "0");
+  return (arr[0] % 10000).toString().padStart(4, "0");
 }
 
 function isValidEmail(email: string): boolean {
@@ -72,13 +72,12 @@ Deno.serve(async (req) => {
 
   // Для регистрации — Email не должен быть занят. Для сброса пароля — наоборот, должен существовать.
   let emailExists = false;
-  for (let page = 1; page <= 50; page++) {
-    const { data: list } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-    if (!list?.users || list.users.length === 0) break;
-    const found = list.users.find((u) => u.email?.toLowerCase() === email);
-    if (found) { emailExists = true; break; }
-    if (list.users.length < 200) break;
-  }
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("id")
+    .ilike("email", email)
+    .maybeSingle();
+  if (profile) emailExists = true;
 
   if (purpose === "register" && emailExists) {
     return jsonResponse({ success: false, error: "Этот Email уже зарегистрирован. Войдите или восстановите пароль.", code: "email_taken" });
@@ -140,7 +139,7 @@ Deno.serve(async (req) => {
     <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1a1a1a;">
       <h2 style="margin: 0 0 16px;">${title}</h2>
       <p style="margin: 0 0 16px;">${intro}</p>
-      <div style="font-size: 32px; font-weight: bold; letter-spacing: 6px; padding: 16px; background: #f5f5f5; text-align: center; border-radius: 8px; margin: 16px 0; color: #1a1a1a;">${code}</div>
+      <div style="font-size: 36px; font-weight: bold; letter-spacing: 10px; padding: 16px; background: #f5f5f5; text-align: center; border-radius: 8px; margin: 16px 0; color: #1a1a1a;">${code}</div>
       <p style="margin: 0 0 8px; color: #666; font-size: 14px;">Код действителен 10 минут.</p>
       <p style="margin: 0; color: #999; font-size: 12px;">Если вы не запрашивали этот код, проигнорируйте письмо.</p>
     </div>`;
