@@ -14,9 +14,8 @@ export function starterProduct(farmerId: string, photo: { id: string; url: strin
     farmer_id: farmerId,
     title: photo.title.trim().slice(0, 100) || `Товар ${index + 1}`,
     image_url: photo.url,
-    price: 0,
-    unit: storeType === "apparel" ? "шт" : "",
-    is_active: false,
+    ...starterDefaults(storeType),
+    is_active: true,
     is_deleted: false,
     prep_time_minutes: 0,
     order_lead_time_hours: 0,
@@ -25,4 +24,11 @@ export function starterProduct(farmerId: string, photo: { id: string; url: strin
 
 export function canPublishStarterProduct(product: { price: number; composition?: string | null; shelf_life?: string | null }, isApparel: boolean) {
   return product.price > 0 && (isApparel || (!!product.composition?.trim() && !!product.shelf_life?.trim()));
+}
+/** Заготовка ниши: товар сразу виден на витрине, продавец потом правит реальные данные. */
+export function starterDefaults(storeType: string) {
+  if (storeType === "apparel" || storeType === "craft") {
+    return { price: 99, unit: "S M L", description: "Опишите материал, посадку и уход — покупателям важно знать детали.", composition: null, shelf_life: null };
+  }
+  return { price: 25, unit: "шт", description: "Опишите вкус, вес и для какого повода подходит.", composition: "Уточните состав", shelf_life: "Уточните срок хранения" };
 }

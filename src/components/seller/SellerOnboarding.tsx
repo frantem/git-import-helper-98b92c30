@@ -97,6 +97,7 @@ export function SellerOnboarding() {
   const [createdSlug, setCreatedSlug] = useState("");
   const [productPhotos, setProductPhotos] = useState<Array<{ id: string; url: string; title: string }>>([]);
   const [heroUrl, setHeroUrl] = useState<string | null>(null);
+  const [heroCropSrc, setHeroCropSrc] = useState<string | null>(null);
   const [uploadingHero, setUploadingHero] = useState(false);
   const [photoQueue, setPhotoQueue] = useState<string[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -271,6 +272,10 @@ export function SellerOnboarding() {
     }
   };
 
+  // Пропорции совпадают с шапкой витрины (SellerHero): одежда — почти квадрат, еда — широкая полоса.
+  const heroAspect = storeType === "apparel" ? 1 : 2;
+  const heroAspectClass = storeType === "apparel" ? "aspect-square" : "aspect-[2/1]";
+
   const createStore = async () => {
     if (creatingRef.current || uploadingHero || uploadingPhoto || uploadingLogo || photoQueue.length) return;
     setError(null);
@@ -344,7 +349,10 @@ export function SellerOnboarding() {
     }
   };
 
-  const uploadHeroPhoto = async (file: File) => {
+  const uploadHeroPhoto = async (blob: Blob) => {
+    if (heroCropSrc) URL.revokeObjectURL(heroCropSrc);
+    setHeroCropSrc(null);
+    const file = new File([blob], "hero.jpg", { type: "image/jpeg" });
     setUploadingHero(true);
     setError(null);
     try {
@@ -408,6 +416,7 @@ export function SellerOnboarding() {
           store_type: storeType,
           colors: [...logoColors, ...screenshotColors].slice(0, 12),
           has_screenshot: !!screenshotPreview,
+          products: productPhotos.map((photo) => ({ id: photo.id, title: photo.title.trim().slice(0, 100) })),
         },
       });
       ok = !fnError && !!data && !(data as { error?: string }).error;
@@ -738,27 +747,27 @@ export function SellerOnboarding() {
             <section className="space-y-2">
               <h2 className="text-sm font-medium text-foreground">Обложка витрины</h2>
               {heroUrl ? (
-                <div className="relative aspect-video overflow-hidden rounded-lg border border-border bg-muted">
+                <div className={`relative ${heroAspectClass} overflow-hidden rounded-lg border border-border bg-muted`}>
                   <img src={heroUrl} alt="Обложка витрины" className="h-full w-full object-cover" />
                   <Button size="icon" variant="secondary" className="absolute right-1 top-1 h-8 w-8" aria-label="Удалить обложку" onClick={() => setHeroUrl(null)}>
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
               ) : (
-                <label className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background text-sm text-foreground">
+                <label className={`flex ${heroAspectClass} cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background text-sm text-foreground`}>
                   {uploadingHero ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                   {uploadingHero ? "Загружаем обложку…" : "Добавить обложку"}
                   <input type="file" accept="image/*" className="hidden" aria-label="Обложка витрины" disabled={uploadingHero} onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file) {
                       if (!file.type.startsWith("image/") || file.size > 20 * 1024 * 1024) setError("Выберите изображение размером до 20 МБ.");
-                      else void uploadHeroPhoto(file);
+                      else setHeroCropSrc(URL.createObjectURL(file));
                     }
                     event.target.value = "";
                   }} />
                 </label>
               )}
-              <p className="text-xs leading-relaxed text-muted-foreground">Широкое фото для шапки сайта: процесс работы, мастерская или атмосферный кадр. Необязательно.</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">Фото для шапки сайта: процесс работы, мастерская или атмосферный кадр. После выбора обрежете его под формат витрины. Необязательно.</p>
             </section>
 
             <section className="space-y-3">
@@ -862,6 +871,10 @@ export function SellerOnboarding() {
           </div>
         )}
       </main>
+      <ImageCropDialog key={heroCropSrc || "no-hero"} open={!!heroCropSrc} imageSrc={heroCropSrc} title="Обложка витрины" aspect={heroAspect} onCropped={(blob) => void uploadHeroPhoto(blob)} onCancel={() => {
+        if (heroCropSrc) URL.revokeObjectURL(heroCropSrc);
+        setHeroCropSrc(null);
+      }} />
       <ImageCropDialog key={photoQueue[0] || "no-photo"} open={!!photoQueue[0] && !uploadingPhoto} imageSrc={photoQueue[0] || null} title="Фото товара" onCropped={(blob) => void uploadProductPhoto(blob)} onCancel={() => setPhotoQueue((current) => {
         if (current[0]) URL.revokeObjectURL(current[0]);
         return current.slice(1);

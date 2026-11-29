@@ -21,8 +21,7 @@ import { SellerCategoryTabs, catSectionId } from "@/components/seller/SellerCate
 import { SellerApparelTrust } from "@/components/seller/SellerApparelTrust";
 import { SellerPickupSpots } from "@/components/seller/SellerPickupSpots";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Plus, Settings, Pencil, LayoutDashboard } from "lucide-react";
+import { OwnerSetupBar } from "@/components/seller/OwnerSetupBar";
 
 /** Одна ссылка для быстрой связи: мессенджер важнее телефона. */
 function sellerContactHref(contacts?: SellerContacts | null): string | null {
@@ -94,7 +93,6 @@ export default function SellerProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [draftProducts, setDraftProducts] = useState<Array<{ id: string; title: string; image_url: string | null }>>([]);
   const [farmer, setFarmer] = useState<Farmer | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [averageRating, setAverageRating] = useState<number | null>(null);
@@ -130,21 +128,6 @@ export default function SellerProfile() {
   }, [products]);
 
   useScrollRestoration();
-
-  useEffect(() => {
-    let cancelled = false;
-    setDraftProducts([]);
-    if (!farmer || !user || user.id !== farmer.user_id) return;
-    void supabase.from("products").select("id, title, image_url")
-      .eq("farmer_id", farmer.id).eq("is_active", false).eq("is_deleted", false)
-      .order("created_at", { ascending: true })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) console.error("Could not load draft products", error);
-        else setDraftProducts(data || []);
-      });
-    return () => { cancelled = true; };
-  }, [farmer?.id, farmer?.user_id, user?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -376,7 +359,6 @@ export default function SellerProfile() {
   const themeClassName = isLegacyTheme(farmer.theme) ? `seller-theme-${themeName}` : "";
   const sellerSlug = farmer.slug || farmer.id;
   const isOwner = !!user && user.id === farmer.user_id;
-  const welcome = isOwner && new URLSearchParams(window.location.search).get("welcome") === "1";
 
   // Карточка товара — та же, что на главной странице маркетплейса
   const openProduct = (product: { slug?: string | null; id: string }) => {
@@ -424,19 +406,7 @@ export default function SellerProfile() {
         }
       />
       <div className="mx-auto w-full max-w-6xl">
-      {isOwner && (
-        <section className="border-b border-border bg-background px-3 py-4" aria-label="Управление своей витриной">
-          <div className="mb-3">
-            <h2 className="text-lg font-semibold text-foreground">{welcome ? "Ваша витрина создана" : "Моя витрина"}</h2>
-            {welcome && <p className="mt-1 text-sm text-muted-foreground">Проверьте товары, укажите цены и настройте получение заказов.</p>}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm"><Link to="/seller/products?add=1"><Plus className="mr-1.5 h-4 w-4" />Добавить товар</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link to="/seller/page"><Settings className="mr-1.5 h-4 w-4" />Оформление</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link to="/seller"><LayoutDashboard className="mr-1.5 h-4 w-4" />Панель управления</Link></Button>
-          </div>
-        </section>
-      )}
+      {isOwner && <OwnerSetupBar />}
       {/* 1. Компактная шапка: имя, статус, рейтинг, связь */}
       <SellerHero
         name={farmer.name}
@@ -482,26 +452,6 @@ export default function SellerProfile() {
         />
 
         <div className="px-3 pt-2">
-          {isOwner && draftProducts.length > 0 && (
-            <section className="mb-6" aria-label="Черновики товаров">
-              <div className="mb-3">
-                <h2 className="text-lg font-semibold text-foreground">Ваши товары · черновики</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Покупатели их пока не видят. Заполните данные и включите публикацию в панели.</p>
-              </div>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                {draftProducts.map((product) => (
-                  <article key={product.id} className="overflow-hidden rounded-lg border border-border bg-card">
-                    <div className="aspect-square bg-muted">{product.image_url && <img src={product.image_url} alt={product.title} className="h-full w-full object-cover" />}</div>
-                    <div className="space-y-2 p-3">
-                      <h3 className="break-words text-sm font-medium text-card-foreground">{product.title}</h3>
-                      <p className="text-xs text-muted-foreground">Цена не опубликована</p>
-                      <Button asChild variant="outline" size="sm" className="w-full"><Link to={`/seller/products?edit=${product.id}`}><Pencil className="mr-1.5 h-3.5 w-3.5" />Редактировать</Link></Button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
           {/* 4. Каталог по категориям */}
           <div id="seller-catalog" className="scroll-mt-2">
             {productsLoading ? (
@@ -522,7 +472,7 @@ export default function SellerProfile() {
               <div className="py-8 text-center text-muted-foreground" role="alert">
                 Не удалось загрузить товары. Обновите страницу.
               </div>
-            ) : products.length === 0 && isOwner && draftProducts.length > 0 ? null : products.length === 0 ? (
+            ) : products.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-neutral-300 px-4 py-10 text-center">
                 <p className="text-[15px] font-medium text-neutral-900">Скоро здесь появятся вещи</p>
                 <p className="mx-auto mt-1 max-w-xs text-[13px] leading-relaxed text-neutral-500">

@@ -11,12 +11,14 @@ it("минимальное ожидание без скриншота — 30 с�
 it("минимальное ожидание со скриншотом — 60 секунд", () => {
   strictEqual(generationMinimumWait(true), 60_000);
 });
-it("фото создаёт неопубликованный черновик без выдуманной цены", () => {
+it("фото товара сразу создаёт видимый на витрине товар с ценой", () => {
   const product = starterProduct("farmer", { id: "photo", url: "photo.jpg", title: "" }, 0, "food");
-  strictEqual(product.is_active, false);
-  strictEqual(product.price, 0);
+  strictEqual(product.is_active, true);
+  strictEqual(product.price > 0, true);
   strictEqual(product.title, "Товар 1");
-  strictEqual(canPublishStarterProduct(product, false), false);
+});
+it("одежда получает размеры по умолчанию", () => {
+  strictEqual(starterProduct("f", { id: "p", url: "u", title: "Платье" }, 0, "apparel").unit, "S M L");
 });
 it("публикация черновика еды требует цену, состав и срок хранения", () => {
   strictEqual(canPublishStarterProduct({ price: 100, composition: "мука", shelf_life: "2 дня" }, false), true);
