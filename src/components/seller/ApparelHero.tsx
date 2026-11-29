@@ -1,34 +1,29 @@
-import { Instagram, MessageCircle } from "lucide-react";
+import { Search, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cdnImage } from "@/lib/imageCdn";
+import { useCart } from "@/contexts/CartContext";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 /** Fixed fashion masthead: the merchant controls content and colors, not layout. */
-export function ApparelHero({ name, coverUrl, avatarUrl, description, location, instagram, contactHref, productsCount, loading }: {
+export function ApparelHero({ name, coverUrl, description, onSearch }: {
   name: string; coverUrl?: string | null; avatarUrl?: string | null; description?: string | null;
-  location?: string | null; instagram?: string | null; contactHref?: string | null; productsCount: number; loading: boolean;
+  location?: string | null; instagram?: string | null; contactHref?: string | null; productsCount: number; loading: boolean; onSearch?: () => void;
 }) {
+  const { totalItems } = useCart();
+  const navigate = useNavigate();
   return <section className="apparel-masthead">
-    <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
-      <div className="flex min-w-0 items-center gap-2.5">
-        {avatarUrl && <img src={cdnImage(avatarUrl, "thumb")} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />}
-        <span className="truncate text-sm font-semibold text-foreground">{name}</span>
-      </div>
-      <div className="flex shrink-0 gap-1">
-        {instagram && <Button asChild variant="ghost" size="icon" className="rounded-full"><a href={`https://instagram.com/${instagram}`} target="_blank" rel="noreferrer" aria-label={`Instagram @${instagram}`}><Instagram /></a></Button>}
-        {contactHref && <Button asChild variant="ghost" size="icon" className="rounded-full"><a href={contactHref} aria-label="Написать продавцу"><MessageCircle /></a></Button>}
-      </div>
-    </div>
-    <div className="apparel-cover relative aspect-[2/1] overflow-hidden">
+    <div className="apparel-cover relative overflow-hidden">
       {coverUrl && <img src={cdnImage(coverUrl, "banner")} alt={name} className="absolute inset-0 h-full w-full object-cover" loading="eager" decoding="async" />}
       <div className="apparel-cover-shade absolute inset-0" aria-hidden="true" />
-      <div className="absolute inset-0 flex flex-col justify-end px-5 py-5 sm:px-8 sm:py-8">
-        <h1 className="apparel-brand max-w-[75%] break-words font-serif text-[28px] font-medium leading-tight sm:text-[40px]">{name}</h1>
+      <div className="absolute left-5 top-5 z-10 flex gap-2">
+        <Button variant="ghost" size="icon" className="apparel-cover-action rounded-full" aria-label="Поиск товаров" title="Поиск товаров" onClick={onSearch}><Search className="h-5 w-5" /></Button>
+        <Button variant="ghost" size="icon" className="apparel-cover-action relative rounded-full" aria-label="Корзина" title="Корзина" onClick={() => totalItems ? navigate('/checkout') : toast.message('Корзина пока пуста')}><ShoppingBag className="h-5 w-5" />{totalItems > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] text-primary-foreground">{totalItems}</span>}</Button>
       </div>
-    </div>
-    {description && <p className="px-4 pt-3 text-[13px] leading-relaxed text-foreground sm:px-6 sm:text-sm">{description}</p>}
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 text-[11px] text-muted-foreground sm:px-6">
-      <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />{loading ? "Загружаем товары…" : productsCount > 0 ? "Принимает заказы" : "Под заказ"}</span>
-      {location && <><span aria-hidden="true">·</span><span>{location}</span></>}
+      <div className="absolute inset-0 flex flex-col justify-end px-5 pb-8 sm:px-10 sm:pb-10">
+        <h1 className="apparel-brand max-w-[85%] break-words font-serif text-[36px] font-normal leading-tight sm:text-[48px]">{name}</h1>
+        {description && <p className="apparel-brand mt-2 max-w-[280px] text-[13px] leading-relaxed sm:max-w-md sm:text-base">{description}</p>}
+      </div>
     </div>
   </section>;
 }

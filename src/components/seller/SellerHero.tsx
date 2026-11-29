@@ -28,6 +28,7 @@ interface SellerHeroProps {
   instagram?: string | null;
   /** Витрина одежды: крупная типографика названия. */
   isApparel?: boolean;
+  onSearch?: () => void;
 }
 
 /**
@@ -49,6 +50,7 @@ export const SellerHero = memo(function SellerHero({
   contactHref,
   instagram,
   isApparel = false,
+  onSearch,
 }: SellerHeroProps) {
   const cleanLocation = locationLabel?.replace(/^📍\s*/, "").trim();
   const cleanName = cleanSellerName(name);
@@ -58,7 +60,7 @@ export const SellerHero = memo(function SellerHero({
   const acceptsOrders = productsCount > 0;
   const reviewsHref = sellerSlug ? `/seller/${sellerSlug}/reviews` : null;
 
-  if (isApparel) return <ApparelHero name={displayName} coverUrl={coverUrl} avatarUrl={avatarUrl} description={description} location={cleanLocation} instagram={instagramHandle} contactHref={contactHref} productsCount={productsCount} loading={productsLoading} />;
+  if (isApparel) return <ApparelHero name={displayName} coverUrl={coverUrl} avatarUrl={avatarUrl} description={description} location={cleanLocation} instagram={instagramHandle} contactHref={contactHref} productsCount={productsCount} loading={productsLoading} onSearch={onSearch} />;
 
   return (
     <section className="mx-auto w-full max-w-3xl px-3 pt-2 sm:max-w-6xl">

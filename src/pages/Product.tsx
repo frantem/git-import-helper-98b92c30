@@ -454,8 +454,8 @@ export default function Product() {
       toast.error("Выберите размер");
       return;
     }
-    if (currentQuantity > 0) {
-      updateQuantity(currentItemKey!, currentQuantity + 1);
+    if (currentQuantity > 0 && currentItemKey) {
+      updateQuantity(currentItemKey, currentQuantity + 1);
     } else {
       addToCart(product as any, cartVariantData, cartCustomFields, cartAddons);
     }
@@ -633,7 +633,7 @@ export default function Product() {
         noindex={!!isArchived}
       />
 
-      <div className="border-b border-border bg-card">
+      <div className={cn("border-b border-border bg-card", isApparel && "hidden")}>
         <div className="container mx-auto flex h-12 items-center px-3 md:px-4">
           {sellerHref ? (
             <Link
@@ -656,7 +656,7 @@ export default function Product() {
         <div className="flex flex-col lg:flex-row lg:items-start lg:gap-10">
           {/* Product image(s) */}
           <div className="relative lg:flex-1">
-            {/* Floating back button over image */}
+            {isApparel && <Button asChild variant="ghost" size="icon" className="absolute left-4 top-4 z-10 rounded-full bg-card/80 text-foreground backdrop-blur-sm" title="Назад в магазин"><Link to={sellerHref ?? '/'} aria-label="Назад в магазин"><ArrowLeft className="h-5 w-5" /></Link></Button>}
 
             {allImages.length > 1 ? <Carousel className="w-full">
                 <CarouselContent>
@@ -664,7 +664,7 @@ export default function Product() {
                       <button
                         type="button"
                         onClick={() => setLightboxIndex(index)}
-                        className={cn("apparel-detail-photo relative w-full overflow-hidden rounded-b-[28px] bg-card cursor-zoom-in lg:rounded-2xl", "aspect-square")}
+                        className={cn("relative w-full overflow-hidden bg-card cursor-zoom-in", isApparel ? "apparel-detail-photo aspect-[3/4]" : "aspect-square rounded-b-[28px] lg:rounded-2xl")}
                         aria-label="Открыть фото"
                       >
                         <OptimizedImage src={img} alt={`${product.name} - фото ${index + 1}`} preset="detail" className="h-full w-full" loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} />
@@ -676,7 +676,7 @@ export default function Product() {
               </Carousel> : <button
                 type="button"
                 onClick={() => setLightboxIndex(0)}
-                className={cn("apparel-detail-photo relative w-full overflow-hidden rounded-b-[28px] bg-card cursor-zoom-in lg:rounded-2xl", "aspect-square")}
+                className={cn("relative w-full overflow-hidden bg-card cursor-zoom-in", isApparel ? "apparel-detail-photo aspect-[3/4]" : "aspect-square rounded-b-[28px] lg:rounded-2xl")}
                 aria-label="Открыть фото"
               >
                 <OptimizedImage src={product.image} alt={product.name} preset="detail" className="h-full w-full" loading="eager" fetchPriority="high" />
@@ -692,18 +692,18 @@ export default function Product() {
             {/* Actions */}
             <div className="absolute right-4 top-4 flex gap-2 z-10">
 
-              <button onClick={e => {
+              <Button variant="ghost" size="icon" onClick={e => {
               e.preventDefault();
               e.stopPropagation();
               handleShare();
-            }} aria-label="Поделиться" className="rounded-full bg-card/80 p-2 backdrop-blur-sm transition-colors hover:bg-card">
-                <Share2 className="h-5 w-5 text-muted-foreground" />
-              </button>
+            }} aria-label="Поделиться" className="rounded-full bg-card/80 backdrop-blur-sm transition-colors hover:bg-card">
+                <Share2 className="h-5 w-5 text-foreground" />
+              </Button>
             </div>
           </div>
 
           {/* Info card */}
-          <div className="apparel-detail-info relative -mt-7 rounded-t-[28px] bg-[hsl(var(--seller-bg))] px-4 pt-5 lg:mt-0 lg:w-96 lg:flex-shrink-0 lg:rounded-2xl lg:px-0 lg:pt-0">
+          <div className={cn("relative -mt-7 rounded-t-[28px] bg-[hsl(var(--seller-bg))] px-4 pt-5 lg:mt-0 lg:w-96 lg:flex-shrink-0 lg:rounded-2xl lg:px-0 lg:pt-0", isApparel && "apparel-detail-info")}>
             {/* Meta row: rating + availability */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               {displayRating !== null && displayReviewCount > 0 && <span className="flex items-center gap-1">
@@ -735,8 +735,9 @@ export default function Product() {
             </div>
 
             {/* Title */}
-            <h1 className="apparel-detail-title mt-1 font-sans text-2xl font-bold leading-tight text-foreground">{displayName}</h1>
+            <h1 className={cn("mt-1 text-2xl leading-tight text-foreground", isApparel ? "apparel-detail-title font-serif font-normal" : "font-sans font-bold")}>{displayName}</h1>
 
+            {isApparel && product.description && <p className="mt-3 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-muted-foreground">{product.description}</p>}
             {/* Price details (unit + old price) */}
             <div className="mt-1 flex items-baseline gap-2 text-sm">
               {apparelSizes.length === 0 && <span className="text-muted-foreground">{displayUnit}</span>}
@@ -754,7 +755,7 @@ export default function Product() {
 
             {apparelSizes.length > 0 && (
               <div className="mt-4">
-                <p className="mb-2 text-sm font-semibold text-foreground">Выберите размер:</p>
+                <p className="mb-2 text-[11px] font-medium uppercase text-muted-foreground">{isApparel ? "Размер" : "Выберите размер:"}</p>
                 <div className="flex flex-wrap gap-2">
                   {apparelSizes.map((size) => {
                     const active = selectedSize === size;
@@ -783,7 +784,7 @@ export default function Product() {
             {(isApparel ? variants.length > 0 : variants.length > 1) && (
               <div className="mt-4">
                 {isApparel && (
-                  <p className="mb-2 text-sm font-semibold text-foreground">Выберите размер:</p>
+                  <p className="mb-2 text-[11px] font-medium uppercase text-muted-foreground">{isApparel ? "Размер" : "Выберите размер:"}</p>
                 )}
                 <div className="flex flex-wrap gap-2">
                   {variants.map((variant) => (
@@ -904,9 +905,10 @@ export default function Product() {
                   Этот товар больше недоступен для заказа
                 </p>
               </div> : (
-                <div className={cn("sticky bottom-3 z-30 mt-4 flex items-center gap-2", isApparel ? "bg-[hsl(var(--seller-bg))] py-3" : "rounded-2xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur")}>
+                <div className={cn("sticky bottom-3 z-30 mt-4 flex items-center gap-2", isApparel ? "apparel-buy-bar bg-background py-3" : "rounded-2xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur")}>
                   <div className="min-w-0 pl-1">
-                    <p className="text-[15px] font-semibold leading-none text-foreground">
+                    {isApparel && <p className="mb-1 text-[10px] uppercase text-muted-foreground">Цена</p>}
+                    <p className={cn("font-semibold leading-none text-foreground", isApparel ? "text-xl" : "text-[15px]")}>
                       {currentPrice.formatted}<BynSymbol />
                     </p>
                     <p className="mt-1 truncate text-[11px] text-muted-foreground">
@@ -923,13 +925,13 @@ export default function Product() {
                     className="ml-auto flex-1 rounded-[var(--seller-radius-btn,0.75rem)] bg-[hsl(var(--seller-deep))] text-[hsl(var(--seller-deep-foreground))] hover:bg-[hsl(var(--seller-deep))] hover:opacity-90"
                     onClick={handleBuyNow}
                   >
-                    Купить сейчас
+                    {isApparel ? "Купить" : "Купить сейчас"}
                   </Button>
                 </div>
               )}
 
             {/* Description */}
-            {product.description && (
+            {!isApparel && product.description && (
               <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
                 {product.description}
               </p>

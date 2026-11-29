@@ -19,21 +19,22 @@ interface Category {
  * Быстрый серфинг: тап плавно прокручивает к нужной секции каталога,
  * «Все» возвращает к началу каталога. Названия — из категорий продавца.
  */
-export function SellerCategoryTabs({ categories, isApparel = false }: { categories: Category[]; isApparel?: boolean }) {
+export function SellerCategoryTabs({ categories, isApparel = false, onSelect }: { categories: Category[]; isApparel?: boolean; onSelect?: (slug: string) => void }) {
   const [active, setActive] = useState<string>("all");
 
-  if (categories.length < 2) return null;
+  if (!isApparel && categories.length < 2) return null;
 
   const go = (slug: string) => {
     setActive(slug);
+    if (onSelect) { onSelect(slug); return; }
     const id = slug === "all" ? "seller-catalog" : catSectionId(slug);
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
-    <div className={cn("scrollbar-hide overflow-x-auto px-3 pt-2", !isApparel && "-mx-3")}>
+    <div className={cn("scrollbar-hide overflow-x-auto pt-2", isApparel ? "px-5 pb-3" : "-mx-3 px-3")}>
       <div className="flex w-max gap-1.5">
-        {[{ slug: "all", name: "Все", emoji: null }, ...categories].map((category) => {
+        {[{ slug: "all", name: "Все", emoji: null }, ...categories.filter(c => !isApparel || c.slug !== 'all')].map((category) => {
           const isActive = active === category.slug;
           return (
             <Button

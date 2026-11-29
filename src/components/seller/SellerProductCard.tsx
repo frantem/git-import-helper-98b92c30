@@ -61,6 +61,10 @@ export const SellerProductCard = memo(function SellerProductCard({
   const { items, addToCart, updateQuantity, removeFromCart, getItemKey } = useCart();
   const navigate = useNavigate();
   const [justAdded, setJustAdded] = useState(false);
+  const [savedFavorite, setSavedFavorite] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("locus-apparel-favorites") || "[]").includes(product.id); }
+    catch { return false; }
+  });
   const [sizeId, setSizeId] = useState<string | null>(null);
   const sizes = isApparel
     ? (product as Product & { variants?: { id: string; label: string; price: number; unit: string }[] }).variants ?? []
@@ -76,7 +80,12 @@ export const SellerProductCard = memo(function SellerProductCard({
   const toggleFavorite = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    onToggleFavorite?.(product.id);
+    if (onToggleFavorite) { onToggleFavorite(product.id); return; }
+    try {
+      const ids: string[] = JSON.parse(localStorage.getItem("locus-apparel-favorites") || "[]");
+      localStorage.setItem("locus-apparel-favorites", JSON.stringify(savedFavorite ? ids.filter(id => id !== product.id) : [...ids, product.id]));
+      setSavedFavorite(value => !value);
+    } catch { toast.error("Не удалось сохранить товар"); }
   };
 
   const handleAddToCart = (e: React.MouseEvent) => {
@@ -189,7 +198,7 @@ export const SellerProductCard = memo(function SellerProductCard({
         <div
           className={cn(
             isApparel ? "overflow-hidden rounded-lg bg-secondary" : "overflow-hidden rounded-t-[var(--seller-radius-card,0.75rem)] bg-secondary",
-            "aspect-square",
+            isApparel ? "aspect-[3/4]" : "aspect-square",
           )}
         >
           <OptimizedImage
@@ -213,14 +222,16 @@ export const SellerProductCard = memo(function SellerProductCard({
             </div>
           )}
 
-          {isUUID && onToggleFavorite && (
-            <button
+          {isUUID && (onToggleFavorite || isApparel) && (
+            <Button variant="ghost" size="icon"
               onClick={toggleFavorite}
-              className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/15 backdrop-blur-sm transition-colors"
-              aria-label={isFavorite ? "Удалить из избранного" : "Добавить в избранное"}
+              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-card/70 text-foreground backdrop-blur-sm"
+              aria-label={isFavorite || savedFavorite ? "Удалить из избранного" : "Добавить в избранное"}
+              aria-pressed={isFavorite || savedFavorite}
+              title={isFavorite || savedFavorite ? "Удалить из избранного" : "Добавить в избранное"}
             >
-              <Heart className={cn("h-3.5 w-3.5", isFavorite ? "fill-primary text-[#9ddc09]" : "text-background")} />
-            </button>
+              <Heart className={cn("h-4 w-4", (isFavorite || savedFavorite) && "fill-current")} />
+            </Button>
           )}
 
           {product.discount && (
@@ -235,32 +246,6 @@ export const SellerProductCard = memo(function SellerProductCard({
         <h3 className={cn("line-clamp-2 font-sans text-[14px] leading-[1.35] text-foreground", isApparel ? "font-medium" : "mt-2 font-semibold")}>
           {product.name}
         </h3>
-
-        {isApparel && sizes.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {sizes.slice(0, 6).map((variant) => (
-              <Button variant="ghost"
-                key={variant.id}
-                type="button"
-                aria-pressed={sizeId === variant.id}
-                aria-label={`Размер ${variant.label}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setSizeId(variant.id);
-                }}
-                className={cn(
-                  "min-w-8 rounded-md border px-2 py-1 text-[11.5px] font-medium transition-colors",
-                  sizeId === variant.id
-                    ? "border-[hsl(var(--seller-accent))] bg-[hsl(var(--seller-accent))] text-[hsl(var(--seller-accent-foreground))]"
-                    : "border-border bg-card text-foreground hover:border-[hsl(var(--seller-accent))]",
-                )}
-              >
-                {variant.label}
-              </Button>
-            ))}
-          </div>
-        )}
 
         <div className="mt-1 flex items-baseline gap-1.5">
           <span className={cn("shrink-0 whitespace-nowrap leading-none", isApparel ? "text-[14px] font-semibold" : "text-[16px] font-bold", isLowestPrice ? "text-destructive" : "text-foreground")}>
@@ -295,7 +280,7 @@ export const SellerProductCard = memo(function SellerProductCard({
           </div>
         )}
 
-        {quantity === 0 ? (
+        {!isApparel && (quantity === 0 ? (
           <Button variant="ghost"
             onClick={handleAddToCart}
             disabled={isOutOfStock}
@@ -328,7 +313,7 @@ export const SellerProductCard = memo(function SellerProductCard({
               <Plus className="h-4 w-4" />
             </Button>
           </div>
-        )}
+        ))}
       </div>
     </div>
   );

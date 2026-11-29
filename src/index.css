@@ -201,6 +201,7 @@
   --seller-accent-foreground: 0 0% 100%;
 }
 .seller-apparel {
+  --apparel-paper: 40 12% 96%;
   /* Fashion-витрина: нейтральная база, как у COS / Arket / Aritzia */
   --seller-bg: 0 0% 100%;
   --seller-deep: 0 0% 9%;
@@ -216,21 +217,32 @@
   --primary: var(--seller-deep);
   --primary-foreground: var(--seller-deep-foreground);
   --ring: var(--seller-deep);
-  --apparel-overlay: linear-gradient(90deg, hsl(0 0% 0% / .48), hsl(0 0% 0% / .05) 80%);
+  --apparel-overlay: linear-gradient(0deg, hsl(0 0% 0% / .72), hsl(0 0% 0% / .12) 65%, hsl(0 0% 0% / .18));
   --apparel-cover-text: 0 0% 100%;
   --apparel-shadow: none;
   font-family: 'Manrope', var(--font-sans);
   letter-spacing: 0;
 }
-.apparel-cover { background: hsl(var(--seller-deep)); border-radius: 0 0 8px 8px; }
+.apparel-cover { height: 350px; background: hsl(var(--seller-deep)); border-radius: 0 0 8px 8px; }
+.apparel-cover-action { background: hsl(var(--apparel-cover-text) / .22); color: hsl(var(--apparel-cover-text)); backdrop-filter: blur(8px); }
+.apparel-cover-action:hover { background: hsl(var(--apparel-cover-text) / .35); color: hsl(var(--apparel-cover-text)); }
 .apparel-cover-shade { background: var(--apparel-overlay); }
 .apparel-brand { color: hsl(var(--apparel-cover-text)); letter-spacing: 0; }
 .seller-apparel .apparel-product { background: transparent; box-shadow: var(--apparel-shadow); }
+.seller-apparel .font-sans { font-family: 'Manrope', var(--font-sans); }
 .seller-apparel .apparel-product button:hover { background-color: hsl(var(--seller-deep)); color: hsl(var(--seller-deep-foreground)); }
 .seller-apparel .apparel-product button[aria-pressed="false"]:hover { background-color: hsl(var(--secondary)); color: hsl(var(--foreground)); }
-.seller-apparel .apparel-detail-info { margin-top: 0; border-radius: 0; padding-top: 20px; }
-.seller-apparel .apparel-detail-photo { border-radius: 0 0 8px 8px; }
-.seller-apparel .apparel-detail-title { font-size: 28px; font-weight: 500; line-height: 1.2; }
+.seller-apparel .apparel-detail-info { margin-top: -28px; border-radius: 24px 24px 0 0; padding-top: 22px; padding-bottom: 100px; }
+.seller-apparel .apparel-detail-photo { border-radius: 0; display: block; }
+.seller-apparel .apparel-detail-photo img { object-fit: cover; }
+.seller-apparel .apparel-detail-title { font-size: 30px; font-weight: 400; line-height: 1.15; }
+.seller-apparel .apparel-buy-bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid hsl(var(--border) / .5); }
+@media (min-width: 768px) { .apparel-cover { height: 440px; } }
+@media (min-width: 1024px) {
+  .seller-apparel .apparel-detail-info { margin-top: 0; padding-bottom: 0; border-radius: 0; }
+  .seller-apparel .apparel-buy-bar { position: static; padding: 16px 0; border-top: 0; }
+  .seller-apparel .apparel-detail-photo { max-height: 820px; }
+}
 
 /* Local marketing theme: keep the shop and seller editors unchanged. */
 .for-sellers-theme {

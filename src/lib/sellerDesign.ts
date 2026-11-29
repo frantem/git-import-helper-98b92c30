@@ -141,6 +141,9 @@ export function sellerDesignStyle(raw: unknown, apparel = false): CSSProperties 
     style["--seller-accent-foreground"] = luminance(hexToRgb(d.accent2)) > 0.5 ? "0 0% 8%" : "0 0% 100%";
   }
   if (apparel) {
+    if (!d.background || d.background === "white") {
+      style["--seller-bg"] = d.accent2 === "#000000" || d.accent2 === "#1A1A1A" ? DESIGN_BACKGROUNDS.white.hsl : "var(--apparel-paper)";
+    }
     style["--seller-font-heading"] = DESIGN_FONTS.modern.family;
     style["--seller-radius-btn"] = "9999px";
     style["--seller-radius-card"] = "0.5rem";

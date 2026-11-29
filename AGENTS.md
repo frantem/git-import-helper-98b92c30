@@ -66,6 +66,6 @@ Lovable синхронизирован с этим репозиторием: к�
 где владелец проверяет изменения до деплоя.
 - No await of Supabase calls in onAuthStateChange (defer via setTimeout): it deadlocks setSession.
 
-- Product photos are 1:1 and covers 2:1 in every niche: template geometry is fixed.
+- Source photos stay 1:1; apparel displays 3:4 media and an editorial cover; other niches keep 1:1 / 2:1 to isolate fashion styling.
 - Image recognition uses only `vision-deepseek`, transient data URLs and business context; shared `_shared/brandPalette.ts` validates color roles and monochrome branding.
-- `farmers.design` uses validated enums; apparel locks layout, square media and controls in the common template so styling never changes checkout.
+- `farmers.design` uses validated enums; apparel locks layout, media and controls in the shared template so styling never changes checkout.

@@ -21,6 +21,7 @@ import { SellerCategoryTabs, catSectionId } from "@/components/seller/SellerCate
 import { SellerPickupSpots } from "@/components/seller/SellerPickupSpots";
 import { useAuth } from "@/contexts/AuthContext";
 import { OwnerSetupBar } from "@/components/seller/OwnerSetupBar";
+import { Input } from "@/components/ui/input";
 
 /** Одна ссылка для быстрой связи: мессенджер важнее телефона. */
 function sellerContactHref(contacts?: SellerContacts | null): string | null {
@@ -99,6 +100,9 @@ export default function SellerProfile() {
   const [isLoading, setIsLoading] = useState(true);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsLoadError, setProductsLoadError] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
   const pickupLabels = usePickupLabels(products as never);
   const productIds = useMemo(() => products.map((product) => product.id), [products]);
   const { data: requiredFieldIds = new Set<string>() } = useProductsRequiredFields(productIds);
@@ -426,12 +430,13 @@ export default function SellerProfile() {
         contactHref={canShowContacts ? sellerContactHref(farmer.contacts) : null}
         instagram={farmer.contacts?.instagram}
         isApparel={storefrontIsApparel}
+        onSearch={() => setSearchOpen(open => !open)}
       />
 
 
       <main className="mx-auto w-full bg-[hsl(var(--seller-bg))] pb-2 pt-1.5">
         {/* 2. Условия получения — до каталога, чтобы снять страх доставки */}
-        <SellerDelivery
+        {!storefrontIsApparel && <SellerDelivery
           deliveryEnabled={farmer.delivery_enabled}
           deliveryTerms={farmer.delivery_terms}
           pickupEnabled={farmer.pickup_enabled}
@@ -439,14 +444,18 @@ export default function SellerProfile() {
           street={farmer.street}
           addressDetails={farmer.address_details}
           isApparel={farmer.store_type === "apparel" || farmer.store_type === "craft" || isApparelStore(products)}
-        />
+        />}
+
+        {storefrontIsApparel && <div className="flex items-baseline justify-between px-5 pb-2 pt-5"><h2 className="font-serif text-[26px] font-normal text-foreground">Коллекция</h2><span className="text-[11px] text-muted-foreground">{products.length} {products.length === 1 ? "товар" : "товара"}</span></div>}
+        {storefrontIsApparel && searchOpen && <div className="px-5 pb-3"><Input autoFocus type="search" aria-label="Найти товар" placeholder="Название товара" value={search} onChange={e => setSearch(e.target.value)} /></div>}
 
         <SellerCategoryTabs
           categories={groupedProducts.map((g) => ({ slug: g.slug, name: g.name, emoji: g.emoji }))}
           isApparel={storefrontIsApparel}
+          onSelect={storefrontIsApparel ? setCategory : undefined}
         />
 
-        <div className="px-3 pt-2">
+        <div className={storefrontIsApparel ? "px-5 pt-1" : "px-3 pt-2"}>
           {/* 4. Каталог по категориям */}
           <div id="seller-catalog" className="scroll-mt-2">
             {productsLoading ? (
@@ -477,9 +486,9 @@ export default function SellerProfile() {
                 </p>
               </div>
             ) : (
-              groupedProducts.map((group, groupIndex) => (
+              groupedProducts.filter(group => !storefrontIsApparel || category === 'all' || category === group.slug).map((group, groupIndex) => (
                 <section key={group.slug} id={catSectionId(group.slug)} className="mb-5 scroll-mt-3">
-                  <h2
+                  {(!storefrontIsApparel || groupedProducts.length > 1) && <h2
                     className={
                       storefrontIsApparel
                         ? "mb-3 font-serif text-[23px] font-medium text-foreground"
@@ -488,7 +497,7 @@ export default function SellerProfile() {
                   >
                     {group.emoji ? `${group.emoji} ` : ""}
                     {group.name}
-                  </h2>
+                  </h2>}
                   <div
                     className={
                       storefrontIsApparel
@@ -496,7 +505,7 @@ export default function SellerProfile() {
                         : "grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3"
                     }
                   >
-                    {group.items.map((product, index) => (
+                    {group.items.filter(product => !storefrontIsApparel || product.name.toLowerCase().includes(search.toLowerCase())).map((product, index) => (
                       <SellerProductCard
                         key={product.id}
                         product={product as never}
@@ -512,6 +521,9 @@ export default function SellerProfile() {
               ))
             )}
           </div>
+
+          {storefrontIsApparel && search && !products.some(p => p.name.toLowerCase().includes(search.toLowerCase()) && (category === 'all' || p.category === category)) && <p role="status" className="py-8 text-center text-sm text-muted-foreground">Товары не найдены</p>}
+          {storefrontIsApparel && <SellerDelivery deliveryEnabled={farmer.delivery_enabled} deliveryTerms={farmer.delivery_terms} pickupEnabled={farmer.pickup_enabled} city={farmer.city} street={farmer.street} addressDetails={farmer.address_details} isApparel />}
 
           {/* 6. О продавце — после товаров: сначала еда, потом история */}
           <SellerAbout
