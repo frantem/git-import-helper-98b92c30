@@ -66,7 +66,7 @@ export const SellerHero = memo(function SellerHero({
             alt=""
             className={cn(
               "w-full object-cover",
-              isApparel ? "h-[380px] sm:h-[460px]" : "h-[190px] sm:h-56",
+              isApparel ? "h-[56vh] max-h-[460px] min-h-[300px]" : "h-[190px] sm:h-56",
             )}
             loading="eager"
             decoding="async"
@@ -80,7 +80,7 @@ export const SellerHero = memo(function SellerHero({
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent"
         />
 
         <div className="absolute right-2.5 top-2.5 flex items-center gap-1.5">
@@ -156,14 +156,14 @@ export const SellerHero = memo(function SellerHero({
       </div>
 
       {description?.trim() && (
-        <p className="mx-auto mt-2 line-clamp-2 max-w-[340px] px-4 text-center text-[12.5px] leading-snug text-muted-foreground">
+        <p className="mx-auto mt-2 line-clamp-2 max-w-[340px] px-4 text-center text-[14px] leading-snug text-foreground">
           {description}
         </p>
       )}
 
       {/* Статус и город */}
       <div className="mt-2 flex justify-center">
-        <div className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-secondary/60 px-3.5 py-1.5 text-[11.5px] font-medium text-foreground/90 sm:text-[12px]">
+        <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-500/40 bg-card px-3.5 py-1.5 text-[11.5px] font-medium text-foreground/90 sm:text-[12px]">
           <span
             className={cn(
               "h-1.5 w-1.5 shrink-0 rounded-full",
@@ -190,10 +190,10 @@ export const SellerHero = memo(function SellerHero({
       </div>
 
       {isApparel && (
-        <div className="mt-3 flex justify-center">
+        <div className="mt-2.5 flex justify-center">
           <a
             href="#seller-catalog"
-            className="inline-flex h-11 items-center justify-center rounded-[var(--seller-radius-btn,9999px)] bg-[hsl(var(--seller-deep))] px-7 text-[12px] font-semibold uppercase tracking-[0.1em] text-[hsl(var(--seller-deep-foreground))] transition-opacity hover:opacity-90"
+            className="inline-flex h-11 items-center justify-center rounded-[var(--seller-radius-btn,9999px)] bg-[hsl(var(--seller-accent))] px-7 text-[13px] font-semibold text-[hsl(var(--seller-accent-foreground))] transition-opacity hover:opacity-90"
           >
             Смотреть каталог
           </a>

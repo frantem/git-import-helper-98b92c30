@@ -12,6 +12,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { sellerThemeStyle } from "@/lib/sellerTheme";
+import { sellerDesignStyle } from "@/lib/sellerDesign";
 import { formatPrice, calculateOldPrice } from "@/lib/priceUtils";
 import { BynSymbol } from "@/components/ui/byn-symbol";
 
@@ -372,7 +374,7 @@ export default function Product() {
     return item ? item.quantity : 0;
   }, [items, currentItemKey, getItemKey]);
   if (isLoadingProduct) {
-    return <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background">
         <main className="container mx-auto flex items-center justify-center px-4 py-16">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </main>
@@ -598,7 +600,11 @@ export default function Product() {
   ];
   const hasNutrition = nutrition.some(n => n.value != null);
 
-  return <div className="min-h-screen bg-background">
+    const productThemeStyle = dbProduct?.farmers ? { ...sellerThemeStyle(dbProduct.farmers.theme ?? null), ...sellerDesignStyle(dbProduct.farmers.design) } : undefined;
+  const displayName = product.name ? product.name.charAt(0).toUpperCase() + product.name.slice(1) : product.name;
+  const apparelSizeHints = isApparel && variants.length === 0 && displayUnit ? String(displayUnit).split(/[\s,/]+/).filter(Boolean) : [];
+
+  return <div className="min-h-screen bg-[hsl(var(--seller-bg))]" style={productThemeStyle}>
       <SEO
         title={productSeoTitle}
         description={productSeoDescription}
@@ -628,7 +634,7 @@ export default function Product() {
         </div>
       </div>
 
-      <main className="container mx-auto px-0 pb-6 md:px-4 md:py-6 bg-[#faf5ea]">
+      <main className="container mx-auto px-0 pb-6 md:px-4 md:py-6 bg-[hsl(var(--seller-bg))]">
         <div className="flex flex-col lg:flex-row lg:items-start lg:gap-10">
           {/* Product image(s) */}
           <div className="relative lg:flex-1">
@@ -679,43 +685,7 @@ export default function Product() {
           </div>
 
           {/* Info card */}
-          <div className="relative -mt-7 rounded-t-[28px] bg-[#faf5ea] px-4 pt-10 lg:mt-0 lg:w-96 lg:flex-shrink-0 lg:rounded-2xl lg:px-0 lg:pt-0">
-            {/* Floating price + add to cart pill */}
-            {!isArchived && (
-              <div className="absolute -top-6 left-1/2 z-20 flex -translate-x-1/2 items-center rounded-full bg-card shadow-lg lg:static lg:left-auto lg:top-auto lg:mb-4 lg:translate-x-0">
-                <span className="flex h-12 items-center rounded-full bg-brand-deep px-5 text-base font-bold text-brand-deep-foreground">
-                  {currentPrice.formatted}<BynSymbol />
-                </span>
-                {currentQuantity > 0 ? (
-                  <div className="flex h-12 items-center gap-1 whitespace-nowrap pl-3 pr-5 text-sm font-bold text-foreground">
-                    <button
-                      onClick={handleDecrement}
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary"
-                      aria-label="Уменьшить количество"
-                    >
-                      −
-                    </button>
-                    <span className="min-w-[1.5rem] text-center">{currentQuantity}</span>
-                    <button
-                      onClick={handleIncrement}
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary"
-                      aria-label="Увеличить количество"
-                    >
-                      +
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={handleAddToCart}
-                    className="flex h-12 items-center gap-2 whitespace-nowrap pl-3 pr-5 text-sm font-bold text-foreground"
-                  >
-                    В корзину
-                    <ShoppingCart className="h-5 w-5" />
-                  </button>
-                )}
-              </div>
-            )}
-
+          <div className="relative -mt-7 rounded-t-[28px] bg-[hsl(var(--seller-bg))] px-4 pt-5 lg:mt-0 lg:w-96 lg:flex-shrink-0 lg:rounded-2xl lg:px-0 lg:pt-0">
             {/* Meta row: rating + availability */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               {displayRating !== null && displayReviewCount > 0 && <span className="flex items-center gap-1">
@@ -747,11 +717,11 @@ export default function Product() {
             </div>
 
             {/* Title */}
-            <h1 className="mt-1 text-2xl font-bold leading-tight text-foreground">{product.name}</h1>
+            <h1 className="mt-1 text-2xl font-bold leading-tight text-foreground [font-family:var(--seller-font-heading,inherit)]">{displayName}</h1>
 
             {/* Price details (unit + old price) */}
             <div className="mt-1 flex items-baseline gap-2 text-sm">
-              <span className="text-muted-foreground">{displayUnit}</span>
+              {apparelSizeHints.length === 0 && <span className="text-muted-foreground">{displayUnit}</span>}
               {oldPriceFormatted && <span className="flex items-center gap-1.5">
                   <span className="text-muted-foreground line-through">
                     {oldPriceFormatted.formatted}<BynSymbol />
@@ -763,6 +733,20 @@ export default function Product() {
                   )}
                 </span>}
             </div>
+
+            {apparelSizeHints.length > 0 && (
+              <div className="mt-4">
+                <p className="mb-2 text-sm font-semibold text-foreground">Размеры в наличии:</p>
+                <div className="flex flex-wrap gap-2">
+                  {apparelSizeHints.map((size) => (
+                    <span key={size} className="min-w-[52px] rounded-xl border-2 border-border bg-card px-3 py-2 text-center text-sm font-semibold text-foreground">
+                      {size}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-muted-foreground">Нужный размер укажите в комментарии к заказу</p>
+              </div>
+            )}
 
             {/* Выбор размера: для одежды — плашки, для еды — варианты фасовки */}
             {(isApparel ? variants.length > 0 : variants.length > 1) && (
@@ -888,23 +872,23 @@ export default function Product() {
                   Этот товар больше недоступен для заказа
                 </p>
               </div> : (
-                <div className="sticky bottom-3 z-30 mt-4 flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white/95 p-2 shadow-lg backdrop-blur">
+                <div className="sticky bottom-3 z-30 mt-4 flex items-center gap-2 rounded-2xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur">
                   <div className="min-w-0 pl-1">
-                    <p className="text-[15px] font-semibold leading-none text-neutral-900">
+                    <p className="text-[15px] font-semibold leading-none text-foreground">
                       {currentPrice.formatted}<BynSymbol />
                     </p>
-                    <p className="mt-1 truncate text-[11px] text-neutral-500">
+                    <p className="mt-1 truncate text-[11px] text-muted-foreground">
                       {isApparel
                         ? selectedVariant
                           ? `Размер ${selectedVariant.label}`
-                          : "Выберите размер"
+                          : variants.length > 0 ? "Выберите размер" : ""
                         : displayUnit}
                     </p>
                   </div>
                   <Button
                     variant="buy"
                     size="lg"
-                    className={cn("ml-auto flex-1", isApparel && "bg-neutral-900 text-white hover:bg-neutral-800")}
+                    className="ml-auto flex-1 rounded-[var(--seller-radius-btn,0.75rem)] bg-[hsl(var(--seller-accent))] text-[hsl(var(--seller-accent-foreground))] hover:bg-[hsl(var(--seller-accent))] hover:opacity-90"
                     onClick={handleBuyNow}
                   >
                     Купить сейчас
@@ -934,11 +918,11 @@ export default function Product() {
             )}
 
             {/* Примерка и обмен — только для одежды и крафта */}
-            {isApparel && (dbProduct?.farmers?.pickup_enabled ?? true) && (
-              <div className="mt-5 border-y border-neutral-200 py-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-neutral-900">
-                  <Store className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Примерка перед покупкой
+            {isApparel && (dbProduct?.farmers?.pickup_enabled ?? true) && pickupLines.length > 0 && (
+              <div className="mt-5 rounded-xl bg-card p-3">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <Store className="h-4 w-4" strokeWidth={1.5} />
+                  Шоурум / самовывоз
                 </p>
                 {pickupLines.length > 0 && (
                   <ul className="mt-1.5 space-y-1">
@@ -950,9 +934,6 @@ export default function Product() {
                     ))}
                   </ul>
                 )}
-                <p className="mt-2 text-[12px] leading-relaxed text-neutral-500">
-                  Обмен в течение 14 дней, если размер не подошёл
-                </p>
               </div>
             )}
 
@@ -962,8 +943,8 @@ export default function Product() {
                 <div className="flex items-center justify-between gap-2 px-[10px]">
                   <Link to={`/seller/${product.farmer_id}`} className="flex items-center gap-1.5 group min-w-0">
                     {dbProduct?.farmers?.photo_url ? <img src={dbProduct.farmers.photo_url} alt={product.seller} className="h-9 w-9 rounded-full object-cover" /> : <span className="text-lg">🧑‍🌾</span>}
-                    <span className="font-medium text-primary text-sm group-hover:underline truncate">{product.seller}</span>
-                    <ChevronRight className="h-4 w-4 text-primary flex-shrink-0" />
+                    <span className="font-semibold text-foreground text-sm group-hover:underline truncate">{product.seller}</span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                   </Link>
                   {farmerRating !== null && (
                     <Link

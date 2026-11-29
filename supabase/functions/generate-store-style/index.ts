@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
       const description = str(p.description, 400);
       if (description) patch.description = description;
       const price = Math.round(Number(p.price));
-      if (Number.isFinite(price) && price >= 1 && price <= 5000) patch.price = price;
+      if (Number.isFinite(price) && price >= 1 && price <= 5000) patch.price = price * 100; // products.price хранится в копейках
       const unit = str(p.unit, 40);
       if (unit) patch.unit = unit;
       const composition = str(p.composition, 300);

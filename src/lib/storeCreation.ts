@@ -28,7 +28,7 @@ export function canPublishStarterProduct(product: { price: number; composition?:
 /** Заготовка ниши: товар сразу виден на витрине, продавец потом правит реальные данные. */
 export function starterDefaults(storeType: string) {
   if (storeType === "apparel" || storeType === "craft") {
-    return { price: 99, unit: "S M L", description: "Опишите материал, посадку и уход — покупателям важно знать детали.", composition: null, shelf_life: null };
+    return { price: 9900, unit: "S M L", description: "Опишите материал, посадку и уход — покупателям важно знать детали.", composition: null, shelf_life: null };
   }
-  return { price: 25, unit: "шт", description: "Опишите вкус, вес и для какого повода подходит.", composition: "Уточните состав", shelf_life: "Уточните срок хранения" };
+  return { price: 2500, unit: "шт", description: "Опишите вкус, вес и для какого повода подходит.", composition: "Уточните состав", shelf_life: "Уточните срок хранения" };
 }

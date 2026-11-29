@@ -98,11 +98,13 @@ export function ProductReviews({
     <div className="rounded-lg bg-card p-4">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-lg font-bold text-foreground">Отзывы</h3>
-        <div className="flex items-center gap-2">
-          <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
-          <span className="font-bold text-foreground">{averageRating.toFixed(1)}</span>
-          <span className="text-sm text-muted-foreground">({totalReviews} отзывов)</span>
-        </div>
+        {totalReviews > 0 && (
+          <div className="flex items-center gap-2">
+            <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+            <span className="font-bold text-foreground">{averageRating.toFixed(1)}</span>
+            <span className="text-sm text-muted-foreground">({totalReviews})</span>
+          </div>
+        )}
       </div>
 
       {/* Add review button/form */}

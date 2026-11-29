@@ -29,3 +29,8 @@ it("одежде нужен подтверждённый продавцом це
   strictEqual(canPublishStarterProduct({ price: 100 }, true), true);
   strictEqual(canPublishStarterProduct({ price: 0 }, true), false);
 });
+it("цены заготовок хранятся в копейках: одежда 99 BYN, еда 25 BYN", async () => {
+  const { starterDefaults } = await import("./storeCreation.ts");
+  strictEqual(starterDefaults("apparel").price, 9900);
+  strictEqual(starterDefaults("food").price, 2500);
+});

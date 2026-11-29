@@ -18,7 +18,6 @@ import { isApparelStore } from "@/lib/storefrontKind";
 import { isLegacyTheme, sellerThemeStyle } from "@/lib/sellerTheme";
 import { loadDesignFont, normalizeDesign, sellerDesignStyle } from "@/lib/sellerDesign";
 import { SellerCategoryTabs, catSectionId } from "@/components/seller/SellerCategoryTabs";
-import { SellerApparelTrust } from "@/components/seller/SellerApparelTrust";
 import { SellerPickupSpots } from "@/components/seller/SellerPickupSpots";
 import { useAuth } from "@/contexts/AuthContext";
 import { OwnerSetupBar } from "@/components/seller/OwnerSetupBar";
@@ -405,7 +404,7 @@ export default function SellerProfile() {
             : undefined
         }
       />
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="mx-auto w-full max-w-6xl bg-[hsl(var(--seller-bg))]">
       {isOwner && <OwnerSetupBar />}
       {/* 1. Компактная шапка: имя, статус, рейтинг, связь */}
       <SellerHero
@@ -428,12 +427,6 @@ export default function SellerProfile() {
         isApparel={storefrontIsApparel}
       />
 
-      {storefrontIsApparel && (
-        <SellerApparelTrust
-          pickupCount={pickupLines.length}
-          deliveryEnabled={!!farmer.delivery_enabled}
-        />
-      )}
 
       <main className="mx-auto w-full bg-[hsl(var(--seller-bg))] pb-2 pt-1.5">
         {/* 2. Условия получения — до каталога, чтобы снять страх доставки */}
@@ -487,7 +480,7 @@ export default function SellerProfile() {
                   <h2
                     className={
                       storefrontIsApparel
-                        ? "mb-3 border-b border-neutral-200 pb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-neutral-500"
+                        ? "mb-3 text-[13px] font-semibold uppercase tracking-[0.12em] text-foreground"
                         : "mb-2 font-sans text-[18px] font-bold tracking-tight text-foreground md:text-2xl"
                     }
                   >

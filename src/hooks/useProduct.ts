@@ -23,7 +23,7 @@ interface DBProduct {
   fat: number | null;
   carbs: number | null;
   shelf_life: string | null;
-  farmers?: { id: string; name: string; district: string; village: string | null; photo_url: string | null; city: string | null; store_type?: string | null; address_details?: string | null; pickup_enabled?: boolean | null };
+  farmers?: { id: string; name: string; district: string; village: string | null; photo_url: string | null; city: string | null; store_type?: string | null; address_details?: string | null; pickup_enabled?: boolean | null; theme?: string | null; design?: unknown };
   categories?: { name: string; emoji: string | null };
 }
 
@@ -64,7 +64,7 @@ export function useProduct(idOrSlug: string | undefined) {
       const isUuid = UUID_RE.test(idOrSlug);
       // Note: farmers.street is restricted to authenticated users (anon cannot SELECT it).
       // Product pages are public — we only request non-sensitive farmer columns here.
-      const baseSelect = `*, farmers(id, name, district, village, photo_url, city, store_type, address_details, pickup_enabled)`;
+      const baseSelect = `*, farmers(id, name, district, village, photo_url, city, store_type, address_details, pickup_enabled, theme, design)`;
       let { data: product, error: productError } = await supabase
         .from("products")
         .select(baseSelect)
@@ -156,7 +156,7 @@ export function usePrefetchProduct() {
         const [productRes, imagesRes, variantsRes, addonsRes] = await Promise.all([
           supabase
             .from("products")
-            .select(`*, farmers(id, name, district, village, photo_url, city, store_type, address_details, pickup_enabled)`)
+            .select(`*, farmers(id, name, district, village, photo_url, city, store_type, address_details, pickup_enabled, theme, design)`)
             .eq("id", productId)
             .single(),
           supabase.from("product_images").select("*").eq("product_id", productId).order("sort_order"),
