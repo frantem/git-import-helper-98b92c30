@@ -1,6 +1,6 @@
 import { hasRequiredFoodDetails, optionalNutrition } from "@/lib/productFoodDetails";
 import { useEffect, useState, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { SellerTopBar } from "@/components/seller/SellerTopBar";
 import { SellerBottomNav } from "@/components/seller/SellerBottomNav";
 import { useAuth } from "@/contexts/AuthContext";
@@ -21,6 +21,7 @@ import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { Plus, Pencil, Trash2, Upload, Camera, X, ArrowLeft, Package } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useDraftState, clearDraft } from "@/hooks/useDraftState";
+import { canPublishStarterProduct } from "@/lib/storeCreation";
 
 
 
@@ -70,6 +71,7 @@ interface AddonLocal {
 export default function SellerProducts() {
   const { user, role, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [farmerId, setFarmerId] = useState<string | null>(null);
   const [storeType, setStoreType] = useState<string | null>(null);
@@ -110,8 +112,9 @@ export default function SellerProducts() {
   }, [user, role, authLoading]);
 
   const fetchData = async () => {
+    if (!user) return;
     const { data: farmer } = await supabase
-      .from("farmers").select("id, store_type").eq("user_id", user!.id).maybeSingle();
+      .from("farmers").select("id, store_type").eq("user_id", user.id).maybeSingle();
     if (!farmer) { setIsLoading(false); return; }
     setFarmerId(farmer.id);
     setStoreType((farmer as { store_type?: string | null }).store_type ?? null);
@@ -292,6 +295,11 @@ export default function SellerProducts() {
   };
 
   const handleToggleActive = async (productId: string, currentState: boolean) => {
+    const product = products.find((item) => item.id === productId);
+    if (!currentState && product && !canPublishStarterProduct(product, isApparel)) {
+      toast.error(isApparel ? "Укажите цену товара перед публикацией" : "Укажите цену, состав и срок хранения перед публикацией");
+      return;
+    }
     const { error } = await supabase.from("products")
       .update({ is_active: !currentState })
       .eq("id", productId);
@@ -393,6 +401,26 @@ export default function SellerProducts() {
     });
     setSizeInput("");
   };
+
+  useEffect(() => {
+    if (isLoading || !farmerId) return;
+    if (searchParams.get("add") === "1") {
+      clearDraft("seller_product_draft");
+      resetProductForm();
+      setShowProductForm(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete("add");
+      setSearchParams(next, { replace: true });
+    } else {
+      const editId = searchParams.get("edit");
+      const product = products.find((item) => item.id === editId);
+      if (!product) return;
+      void handleEditProduct(product);
+      const next = new URLSearchParams(searchParams);
+      next.delete("edit");
+      setSearchParams(next, { replace: true });
+    }
+  }, [isLoading, farmerId, searchParams, products]);
 
   if (authLoading || isLoading) {
     return (

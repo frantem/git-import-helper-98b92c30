@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Check, ImageIcon, Loader2, Sparkles, Upload } from "lucide-react";
+import { ArrowLeft, Check, ImageIcon, Loader2, Sparkles, Upload, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,8 @@ import { trackMetaEvent } from "@/lib/metaPixel";
 import { compressImage } from "@/lib/imageUtils";
 import { ensureReadableBrand } from "@/lib/sellerDesign";
 import { extractImageColors, pickBrandColor } from "@/lib/imageColors";
+import { ImageCropDialog } from "@/components/ImageCropDialog";
+import { generationMinimumWait, MAX_STARTER_PHOTOS, starterProduct, storefrontWelcomePath } from "@/lib/storeCreation";
 
 type Step = "details" | "code" | "store" | "generating";
 
@@ -21,9 +23,6 @@ const GENERATION_STAGES = [
   "Пишем текст о вас…",
   "Готовим витрину…",
 ];
-/** Минимальное время экрана создания: 30 с, со скриншотом — 60 с. */
-const MIN_WAIT_MS = 30_000;
-const MIN_WAIT_SCREENSHOT_MS = 60_000;
 type StoreType = "food" | "apparel";
 
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -96,6 +95,10 @@ export function SellerOnboarding() {
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [screenshotColors, setScreenshotColors] = useState<string[]>([]);
   const [createdSlug, setCreatedSlug] = useState("");
+  const [productPhotos, setProductPhotos] = useState<Array<{ id: string; url: string; title: string }>>([]);
+  const [photoQueue, setPhotoQueue] = useState<string[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const creatingRef = useRef(false);
   const [generationFailed, setGenerationFailed] = useState(false);
   const [progress, setProgress] = useState(0);
   const [stageIndex, setStageIndex] = useState(0);
@@ -117,7 +120,7 @@ export function SellerOnboarding() {
         .eq("user_id", data.user.id)
         .maybeSingle();
       if (cancelled) return;
-      if (farmer?.slug) window.location.assign("/seller");
+      if (farmer?.slug) window.location.assign(storefrontWelcomePath(farmer.slug));
       else setStep("store");
     })();
     return () => {
@@ -211,7 +214,7 @@ export function SellerOnboarding() {
         .maybeSingle();
 
       if (existing?.slug) {
-        window.location.assign("/seller");
+        window.location.assign(storefrontWelcomePath(existing.slug));
         return;
       }
 
@@ -267,11 +270,13 @@ export function SellerOnboarding() {
   };
 
   const createStore = async () => {
+    if (creatingRef.current || uploadingPhoto || uploadingLogo || photoQueue.length) return;
     setError(null);
     if (storeName.trim().length < 2) {
       setError("Придумайте название витрины");
       return;
     }
+    creatingRef.current = true;
     setLoading(true);
     try {
       const { data, error: rpcError } = await supabase.rpc("create_seller_store" as never, {
@@ -288,10 +293,7 @@ export function SellerOnboarding() {
         return;
       }
       const result = data as unknown as { id?: string; slug?: string; created?: boolean };
-      if (!result?.created) {
-        window.location.assign("/seller");
-        return;
-      }
+      if (!result.id || !result.slug) throw new Error("Store missing");
       const palette = [...logoColors, ...screenshotColors];
       const fallbackBrand = ensureReadableBrand(pickBrandColor(palette) || "#2F5D45");
 
@@ -303,9 +305,18 @@ export function SellerOnboarding() {
             photo_url: logoUrl || null,
             theme: fallbackBrand,
             description: businessDescription.trim() || null,
+            ...(productPhotos[0] ? { hero_media_url: productPhotos[0].url, hero_media_type: "image" } : {}),
           })
           .eq("id", result.id);
-        if (updateError) console.error("Failed to save storefront brand:", updateError);
+        if (updateError) throw updateError;
+      }
+
+      if (productPhotos.length) {
+        const { error: draftsError } = await supabase.from("products").upsert(
+          productPhotos.map((photo, index) => starterProduct(result.id as string, photo, index, storeType)),
+          { onConflict: "id" },
+        );
+        if (draftsError) throw draftsError;
       }
 
       trackMetaEvent("StartTrial", { store_type: storeType });
@@ -326,7 +337,32 @@ export function SellerOnboarding() {
     } catch {
       setError("Ошибка сети. Попробуйте ещё раз.");
     } finally {
+      creatingRef.current = false;
       setLoading(false);
+    }
+  };
+
+  const uploadProductPhoto = async (blob: Blob) => {
+    setUploadingPhoto(true);
+    setError(null);
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) throw new Error("No session");
+      const id = crypto.randomUUID();
+      const image = await compressImage(new File([blob], `${id}.jpg`, { type: "image/jpeg" }), "product");
+      const path = `${data.user.id}/starter-${id}.jpg`;
+      const { error: uploadError } = await supabase.storage.from("product-images").upload(path, image, { contentType: image.type });
+      if (uploadError) throw uploadError;
+      const { data: uploaded } = supabase.storage.from("product-images").getPublicUrl(path);
+      setProductPhotos((current) => [...current, { id, url: uploaded.publicUrl, title: "" }]);
+    } catch {
+      setError("Не удалось загрузить фото товара. Попробуйте ещё раз.");
+    } finally {
+      setUploadingPhoto(false);
+      setPhotoQueue((current) => {
+        if (current[0]) URL.revokeObjectURL(current[0]);
+        return current.slice(1);
+      });
     }
   };
 
@@ -336,7 +372,7 @@ export function SellerOnboarding() {
     setGenerationFailed(false);
     setProgress(0);
     setStageIndex(0);
-    const minWait = screenshotPreview ? MIN_WAIT_SCREENSHOT_MS : MIN_WAIT_MS;
+    const minWait = generationMinimumWait(!!screenshotPreview);
     const startedAt = Date.now();
     const ticker = window.setInterval(() => {
       const elapsed = Date.now() - startedAt;
@@ -366,7 +402,7 @@ export function SellerOnboarding() {
       return;
     }
     setProgress(100);
-    window.location.assign(`/seller/${targetSlug}?welcome=1`);
+    window.location.assign(storefrontWelcomePath(targetSlug));
   };
 
   const goBack = () => {
@@ -679,11 +715,48 @@ export function SellerOnboarding() {
               </label>
             </div>
 
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-medium text-foreground">Фото товаров</h2>
+                <span className="text-xs text-muted-foreground">{productPhotos.length} / {MAX_STARTER_PHOTOS}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {productPhotos.map((photo, index) => (
+                  <div key={photo.id} className="space-y-2">
+                    <div className="relative aspect-square overflow-hidden rounded-lg border border-border bg-muted">
+                      <img src={photo.url} alt={`Товар ${index + 1}`} className="h-full w-full object-cover" />
+                      {index === 0 && <span className="absolute bottom-2 left-2 rounded bg-background px-2 py-1 text-xs text-foreground">Обложка</span>}
+                      <Button size="icon" variant="secondary" className="absolute right-1 top-1 h-8 w-8" aria-label={`Удалить фото ${index + 1}`} onClick={() => setProductPhotos((current) => current.filter((item) => item.id !== photo.id))}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <Input aria-label={`Название товара ${index + 1}`} placeholder="Название (необязательно)" maxLength={100} value={photo.title} onChange={(event) => setProductPhotos((current) => current.map((item) => item.id === photo.id ? { ...item, title: event.target.value } : item))} />
+                  </div>
+                ))}
+              </div>
+              {productPhotos.length < MAX_STARTER_PHOTOS && (
+                <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background text-sm text-foreground">
+                  {uploadingPhoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                  {uploadingPhoto ? "Загружаем фото…" : "Добавить фото товаров"}
+                  <input type="file" accept="image/*" multiple className="hidden" aria-label="Фото товаров" disabled={uploadingPhoto || photoQueue.length > 0} onChange={(event) => {
+                    const files = Array.from(event.target.files || []);
+                    if (files.some((file) => !file.type.startsWith("image/") || file.size > 20 * 1024 * 1024)) {
+                      setError("Выберите изображения размером до 20 МБ каждое.");
+                    } else {
+                      setPhotoQueue(files.slice(0, MAX_STARTER_PHOTOS - productPhotos.length).map((file) => URL.createObjectURL(file)));
+                    }
+                    event.target.value = "";
+                  }} />
+                </label>
+              )}
+              <p className="text-xs leading-relaxed text-muted-foreground">Первое фото станет обложкой. Карточки сохранятся как черновики — цены, состав и публикацию вы настроите после создания.</p>
+            </section>
+
             {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-600">{error}</p>}
 
             <Button
               onClick={createStore}
-              disabled={loading || uploadingLogo}
+              disabled={loading || uploadingLogo || uploadingPhoto || photoQueue.length > 0}
               className="h-12 w-full rounded-xl bg-[#E5453D] text-[15px] font-semibold hover:bg-[#D43830]"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Создать"}
@@ -733,7 +806,7 @@ export function SellerOnboarding() {
                   </Button>
                   <Button
                     variant="outline"
-                    onClick={() => window.location.assign(`/seller/${createdSlug}?welcome=1`)}
+                    onClick={() => window.location.assign(storefrontWelcomePath(createdSlug))}
                     className="h-12 w-full rounded-xl text-[15px]"
                   >
                     Перейти на мой сайт
@@ -744,6 +817,10 @@ export function SellerOnboarding() {
           </div>
         )}
       </main>
+      <ImageCropDialog key={photoQueue[0] || "no-photo"} open={!!photoQueue[0] && !uploadingPhoto} imageSrc={photoQueue[0] || null} title="Фото товара" onCropped={(blob) => void uploadProductPhoto(blob)} onCancel={() => setPhotoQueue((current) => {
+        if (current[0]) URL.revokeObjectURL(current[0]);
+        return current.slice(1);
+      })} />
     </div>
   );
 }
