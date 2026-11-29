@@ -8,7 +8,7 @@ interface SellerDeliveryProps {
   city?: string | null;
   street?: string | null;
   addressDetails?: string | null;
-  /** Витрина вещей: самовывоз — это шоурум, где можно примерить. */
+  /** Витрина вещей: показываем только фактический способ получения. */
   isApparel?: boolean;
 }
 
@@ -93,24 +93,24 @@ function DeliverySheet({
           {hasCourier && (
             <DetailRow
               icon={<Truck className="h-4 w-4" />}
-              title="Курьер"
+              title={isApparel ? "Доставка" : "Курьер"}
               text={deliveryTerms?.trim() || "Стоимость и сроки продавец подтвердит при заказе"}
             />
           )}
           {hasPickup && (
             <DetailRow
               icon={<Store className="h-4 w-4" />}
-              title={isApparel ? "Шоурум / магазин" : "Самовывоз"}
-              text={[pickupAddress || "Адрес продавец пришлёт после заказа", isApparel ? "Можно прийти и примерить" : null]
-                .filter(Boolean)
-                .join("\n")}
+              title={isApparel ? "Самовывоз / магазин" : "Самовывоз"}
+              text={pickupAddress || "Адрес продавец пришлёт после заказа"}
             />
           )}
-          <DetailRow
-            icon={<Wallet className="h-4 w-4" />}
-            title="Оплата при получении"
-            text="Наличными курьеру или на месте при самовывозе. Предоплата не нужна."
-          />
+          {!isApparel && (
+            <DetailRow
+              icon={<Wallet className="h-4 w-4" />}
+              title="Оплата при получении"
+              text="Наличными курьеру или на месте при самовывозе. Предоплата не нужна."
+            />
+          )}
         </div>
 
         <div className="px-4 pb-1">
@@ -164,19 +164,21 @@ export const SellerDelivery = memo(function SellerDelivery({
             {hasCourier ? (
               <>
                 <Truck className="h-3.5 w-3.5 text-[hsl(var(--seller-deep))]" />
-                Курьер / Почта по РБ
+                {isApparel ? "Доставка" : "Курьер / Почта по РБ"}
               </>
             ) : (
               <>
                 <Store className="h-3.5 w-3.5 text-[hsl(var(--seller-deep))]" />
-                {isApparel ? "Шоурум" : "Самовывоз"}
+                Самовывоз
               </>
             )}
           </span>
-          <span className="flex min-w-0 shrink items-center gap-1 text-[10.5px] font-medium leading-none text-foreground/85">
-            <Wallet className="h-3.5 w-3.5 shrink-0 text-[hsl(var(--seller-deep))]" />
-            <span className="truncate">Оплата при получении</span>
-          </span>
+          {!isApparel && (
+            <span className="flex min-w-0 shrink items-center gap-1 text-[10.5px] font-medium leading-none text-foreground/85">
+              <Wallet className="h-3.5 w-3.5 shrink-0 text-[hsl(var(--seller-deep))]" />
+              <span className="truncate">Оплата при получении</span>
+            </span>
+          )}
           <span className="ml-auto flex shrink-0 items-center gap-0.5 text-[10.5px] font-medium text-muted-foreground">
             Условия
             <ChevronRight className="h-3.5 w-3.5" />

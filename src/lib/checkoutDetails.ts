@@ -87,13 +87,12 @@ export interface DeliveryOption {
 /** Самовывоз есть всегда; остальное — по настройкам продавца. */
 export function deliveryChoices({
   deliveryEnabled,
-  isApparel,
 }: {
   deliveryEnabled?: boolean | null;
   isApparel?: boolean;
 }): DeliveryOption[] {
   const list: DeliveryOption[] = [
-    { id: "self", label: isApparel ? "Шоурум / магазин" : "Самовывоз" },
+    { id: "self", label: "Самовывоз" },
   ];
   if (deliveryEnabled) {
     list.push({

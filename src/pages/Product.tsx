@@ -32,6 +32,7 @@ import { usePickupLabels } from "@/hooks/usePickupLabels";
 import { MapPin, Store } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { ProductImageLightbox } from "@/components/ProductImageLightbox";
+import { ApparelSizeGuide } from "@/components/seller/ApparelSizeGuide";
 interface Review {
   id: string;
   userId: string;
@@ -541,33 +542,35 @@ export default function Product() {
       availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       url: `https://locusfood.by/product/${product.slug || product.id}`,
       priceValidUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      shippingDetails: {
-        "@type": "OfferShippingDetails",
-        shippingRate: {
-          "@type": "MonetaryAmount",
-          value: "6.90",
-          currency: "BYN",
+      ...(!isApparel ? {
+        shippingDetails: {
+          "@type": "OfferShippingDetails",
+          shippingRate: {
+            "@type": "MonetaryAmount",
+            value: "6.90",
+            currency: "BYN",
+          },
+          shippingDestination: {
+            "@type": "DefinedRegion",
+            addressCountry: "BY",
+            addressRegion: "Витебская область",
+          },
+          deliveryTime: {
+            "@type": "ShippingDeliveryTime",
+            handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+            transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+          },
         },
-        shippingDestination: {
-          "@type": "DefinedRegion",
-          addressCountry: "BY",
-          addressRegion: "Витебская область",
+        hasMerchantReturnPolicy: {
+          "@type": "MerchantReturnPolicy",
+          applicableCountry: "BY",
+          returnPolicyCategory: "https://schema.org/MerchantReturnFiniteWindow",
+          merchantReturnDays: 14,
+          returnMethod: "https://schema.org/ReturnByMail",
+          returnFees: "https://schema.org/FreeReturn",
+          merchantReturnLink: "https://locusfood.by/delivery",
         },
-        deliveryTime: {
-          "@type": "ShippingDeliveryTime",
-          handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
-          transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
-        },
-      },
-      hasMerchantReturnPolicy: {
-        "@type": "MerchantReturnPolicy",
-        applicableCountry: "BY",
-        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteWindow",
-        merchantReturnDays: 14,
-        returnMethod: "https://schema.org/ReturnByMail",
-        returnFees: "https://schema.org/FreeReturn",
-        merchantReturnLink: "https://locusfood.by/delivery",
-      },
+      } : {}),
     },
     ...(displayRating && displayReviewCount > 0 ? {
       aggregateRating: {
@@ -607,8 +610,12 @@ export default function Product() {
       ]
     : productJsonLd;
 
+  const displayName = product.name ? product.name.charAt(0).toUpperCase() + product.name.slice(1) : product.name;
   const productSeoDescription = product
-    ? `Купить ${product.name.toLowerCase()} в Витебске. Цена ${(displayPrice / 100).toFixed(2).replace(".", ",")} BYN${product.unit ? ` за ${product.unit}` : ""}. ${product.seller ? `Фермер: ${product.seller}. ` : ""}Доставка по Витебску, оплата при получении.${product.description ? ` ${product.description}` : ""}`.slice(0, 160)
+    ? (isApparel
+      ? `${displayName} от ${product.seller}. Цена ${(displayPrice / 100).toFixed(2).replace(".", ",")} BYN. Выберите доступный размер и оформите заказ без регистрации.${product.description ? ` ${product.description}` : ""}`
+      : `Купить ${product.name.toLowerCase()} в Витебске. Цена ${(displayPrice / 100).toFixed(2).replace(".", ",")} BYN${product.unit ? ` за ${product.unit}` : ""}. ${product.seller ? `Фермер: ${product.seller}. ` : ""}Доставка по Витебску, оплата при получении.${product.description ? ` ${product.description}` : ""}`
+    ).slice(0, 160)
     : undefined;
 
   const nutrition = [
@@ -620,7 +627,6 @@ export default function Product() {
   const hasNutrition = nutrition.some(n => n.value != null);
 
     const productThemeStyle = dbProduct?.farmers ? { ...sellerThemeStyle(dbProduct.farmers.theme ?? null), ...sellerDesignStyle(dbProduct.farmers.design, isApparel) } : undefined;
-  const displayName = product.name ? product.name.charAt(0).toUpperCase() + product.name.slice(1) : product.name;
 
   return <div className={cn("min-h-screen bg-[hsl(var(--seller-bg))]", isApparel && "seller-apparel")} style={productThemeStyle}>
       <SEO
@@ -726,9 +732,11 @@ export default function Product() {
                 const isInStock = totalMin === 0;
                 return (
                   <span className={cn(isInStock ? "text-green-600" : "text-muted-foreground")}>
-                    {isApparel || isInStock
+                    {isInStock
                       ? "В наличии"
-                      : `Время приготовления: ${formatRelativeTime(totalMin).replace("~", "")}`}
+                      : isApparel
+                        ? `Под заказ: ${formatRelativeTime(totalMin).replace("~", "")}`
+                        : `Время приготовления: ${formatRelativeTime(totalMin).replace("~", "")}`}
                   </span>
                 );
               })()}
@@ -755,7 +763,10 @@ export default function Product() {
 
             {apparelSizes.length > 0 && (
               <div className="mt-4">
-                <p className="mb-2 text-[11px] font-medium uppercase text-muted-foreground">{isApparel ? "Размер" : "Выберите размер:"}</p>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Размер</p>
+                  <ApparelSizeGuide sizes={apparelSizes} />
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {apparelSizes.map((size) => {
                     const active = selectedSize === size;
@@ -784,7 +795,10 @@ export default function Product() {
             {(isApparel ? variants.length > 0 : variants.length > 1) && (
               <div className="mt-4">
                 {isApparel && (
-                  <p className="mb-2 text-[11px] font-medium uppercase text-muted-foreground">{isApparel ? "Размер" : "Выберите размер:"}</p>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <p className="text-[11px] font-medium uppercase text-muted-foreground">Размер</p>
+                    <ApparelSizeGuide sizes={variants.map((variant) => variant.label)} />
+                  </div>
                 )}
                 <div className="flex flex-wrap gap-2">
                   {variants.map((variant) => (
@@ -925,7 +939,7 @@ export default function Product() {
                     className="ml-auto flex-1 rounded-[var(--seller-radius-btn,0.75rem)] bg-[hsl(var(--seller-deep))] text-[hsl(var(--seller-deep-foreground))] hover:bg-[hsl(var(--seller-deep))] hover:opacity-90"
                     onClick={handleBuyNow}
                   >
-                    {isApparel ? "Купить" : "Купить сейчас"}
+                    {isApparel ? "Оформить заказ" : "Купить сейчас"}
                   </Button>
                 </div>
               )}
@@ -951,12 +965,12 @@ export default function Product() {
               </p>
             )}
 
-            {/* Примерка и обмен — только для одежды и крафта */}
-            {isApparel && (dbProduct?.farmers?.pickup_enabled ?? true) && pickupLines.length > 0 && (
+            {/* Реальные условия самовывоза из настроек продавца */}
+            {isApparel && dbProduct?.farmers?.pickup_enabled === true && pickupLines.length > 0 && (
               <div className="mt-5 rounded-xl bg-card p-3">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   <Store className="h-4 w-4" strokeWidth={1.5} />
-                  Шоурум / самовывоз
+                  Самовывоз
                 </p>
                 {pickupLines.length > 0 && (
                   <ul className="mt-1.5 space-y-1">
@@ -975,7 +989,7 @@ export default function Product() {
             <div className="mt-4 block">
               <div className="rounded-xl bg-card p-2 px-px mx-0 py-[8px]">
                 <div className="flex items-center justify-between gap-2 px-[10px]">
-                  <Link to={`/seller/${product.farmer_id}`} className="flex items-center gap-1.5 group min-w-0">
+                  <Link to={sellerHref ?? `/seller/${product.farmer_id}`} className="flex items-center gap-1.5 group min-w-0">
                     {dbProduct?.farmers?.photo_url ? <img src={dbProduct.farmers.photo_url} alt={product.seller} className="h-9 w-9 rounded-full object-cover" /> : <span className="text-lg">🧑‍🌾</span>}
                     <span className="font-semibold text-foreground text-sm group-hover:underline truncate">{product.seller}</span>
                     <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
@@ -993,7 +1007,7 @@ export default function Product() {
                     </Link>
                   )}
                 </div>
-                {farmerCity && (
+                {farmerCity && (!isApparel || dbProduct?.farmers?.pickup_enabled === true) && (
                   <div className="mt-2 px-[10px]">
                     <p className="text-sm text-foreground">📍 Доступен самовывоз: г.{farmerCity}</p>
                     <p className="text-xs text-muted-foreground mt-0.5 ml-5">Точный адрес станет доступен после оформления заказа</p>

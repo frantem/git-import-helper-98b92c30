@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import { Minus, Plus, ShoppingCart, Heart, Package, Truck } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingCart, Heart, Package, Truck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Product } from "@/data/products";
 import { useCart } from "@/contexts/CartContext";
@@ -9,7 +9,6 @@ import { isFoodProduct } from "@/lib/storefrontKind";
 import { formatPrice, calculateOldPrice } from "@/lib/priceUtils";
 import { BynSymbol } from "@/components/ui/byn-symbol";
 import { OptimizedImage } from "@/components/ui/optimized-image";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 /** «~30мин. / ~3ч. / ~2дн.» — как на главной странице маркетплейса. */
@@ -61,15 +60,12 @@ export const SellerProductCard = memo(function SellerProductCard({
   const { items, addToCart, updateQuantity, removeFromCart, getItemKey } = useCart();
   const navigate = useNavigate();
   const [justAdded, setJustAdded] = useState(false);
-  const [savedFavorite, setSavedFavorite] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("locus-apparel-favorites") || "[]").includes(product.id); }
-    catch { return false; }
-  });
-  const [sizeId, setSizeId] = useState<string | null>(null);
-  const sizes = isApparel
+  const variants = isApparel
     ? (product as Product & { variants?: { id: string; label: string; price: number; unit: string }[] }).variants ?? []
     : [];
-  const chosenVariant = sizes.find((variant) => variant.id === sizeId) ?? product.defaultVariant;
+  const availableSizes = isApparel
+    ? (variants.length > 0 ? variants.map((variant) => variant.label) : parseApparelSizes(product.unit))
+    : [];
 
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(product.id);
 
@@ -80,12 +76,14 @@ export const SellerProductCard = memo(function SellerProductCard({
   const toggleFavorite = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (onToggleFavorite) { onToggleFavorite(product.id); return; }
-    try {
-      const ids: string[] = JSON.parse(localStorage.getItem("locus-apparel-favorites") || "[]");
-      localStorage.setItem("locus-apparel-favorites", JSON.stringify(savedFavorite ? ids.filter(id => id !== product.id) : [...ids, product.id]));
-      setSavedFavorite(value => !value);
-    } catch { toast.error("Не удалось сохранить товар"); }
+    onToggleFavorite?.(product.id);
+  };
+
+  const openDetails = (e?: React.MouseEvent) => {
+    e?.preventDefault();
+    e?.stopPropagation();
+    if (onOpen) onOpen();
+    else navigate(`/product/${product.slug || product.id}`);
   };
 
   const handleAddToCart = (e: React.MouseEvent) => {
@@ -98,18 +96,8 @@ export const SellerProductCard = memo(function SellerProductCard({
       return;
     }
 
-    // Размеры записаны текстом («S M L») — выбрать их можно только на странице товара
-    if (isApparel && sizes.length === 0 && parseApparelSizes(product.unit).length > 0) {
-      if (onOpen) onOpen();
-      else navigate(`/product/${product.slug || product.id}`);
-      return;
-    }
-    if (isApparel && sizes.length > 0 && !sizeId) {
-      toast.message("Выберите размер");
-      return;
-    }
-    if (chosenVariant) {
-      addToCart(product, chosenVariant);
+    if (product.defaultVariant) {
+      addToCart(product, product.defaultVariant);
     } else {
       addToCart(product);
     }
@@ -217,20 +205,20 @@ export const SellerProductCard = memo(function SellerProductCard({
           )}
 
           {product.isNew && !product.discount && !isOutOfStock && (
-            <div className="absolute left-2 top-2 rounded-lg bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-foreground">
-              NEW
+            <div className={cn("absolute left-2 top-2 rounded-full px-2.5 py-1 text-[10px] font-semibold", isApparel ? "bg-card/90 text-foreground backdrop-blur-sm" : "bg-accent text-accent-foreground")}>
+              Новинка
             </div>
           )}
 
-          {isUUID && (onToggleFavorite || isApparel) && (
+          {isUUID && onToggleFavorite && (
             <Button variant="ghost" size="icon"
               onClick={toggleFavorite}
               className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-card/70 text-foreground backdrop-blur-sm"
-              aria-label={isFavorite || savedFavorite ? "Удалить из избранного" : "Добавить в избранное"}
-              aria-pressed={isFavorite || savedFavorite}
-              title={isFavorite || savedFavorite ? "Удалить из избранного" : "Добавить в избранное"}
+              aria-label={isFavorite ? "Удалить из избранного" : "Добавить в избранное"}
+              aria-pressed={isFavorite}
+              title={isFavorite ? "Удалить из избранного" : "Добавить в избранное"}
             >
-              <Heart className={cn("h-4 w-4", (isFavorite || savedFavorite) && "fill-current")} />
+              <Heart className={cn("h-4 w-4", isFavorite && "fill-current")} />
             </Button>
           )}
 
@@ -261,6 +249,30 @@ export const SellerProductCard = memo(function SellerProductCard({
             {oldPriceFormatted.formatted}
             <BynSymbol />
           </span>
+        )}
+
+        {isApparel && availableSizes.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1" aria-label={`Доступные размеры: ${availableSizes.join(", ")}`}>
+            {availableSizes.slice(0, 5).map((size) => (
+              <span key={size} className="min-w-6 rounded-full border border-border px-1.5 py-0.5 text-center text-[10px] font-medium leading-none text-muted-foreground">
+                {size}
+              </span>
+            ))}
+            {availableSizes.length > 5 && <span className="px-1 py-0.5 text-[10px] text-muted-foreground">+{availableSizes.length - 5}</span>}
+          </div>
+        )}
+
+        {isApparel && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isOutOfStock}
+            onClick={openDetails}
+            className="mt-3 h-9 w-full gap-1.5 rounded-full border-foreground/20 bg-transparent text-[12px] font-semibold text-foreground"
+          >
+            {isOutOfStock ? "Нет в наличии" : availableSizes.length > 0 ? "Выбрать размер" : "Подробнее"}
+            {!isOutOfStock && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
+          </Button>
         )}
 
         {!isOutOfStock && !isApparel && (

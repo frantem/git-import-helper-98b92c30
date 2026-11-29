@@ -1,4 +1,4 @@
-import { Search, ShoppingBag } from "lucide-react";
+import { ArrowDown, Search, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cdnImage } from "@/lib/imageCdn";
 import { useCart } from "@/contexts/CartContext";
@@ -22,7 +22,11 @@ export function ApparelHero({ name, coverUrl, description, onSearch }: {
       </div>
       <div className="absolute inset-0 flex flex-col justify-end px-5 pb-8 sm:px-10 sm:pb-10">
         <h1 className="apparel-brand max-w-[85%] break-words font-serif text-[36px] font-normal leading-tight sm:text-[48px]">{name}</h1>
-        {description && <p className="apparel-brand mt-2 max-w-[280px] text-[13px] leading-relaxed sm:max-w-md sm:text-base">{description}</p>}
+        {description && <p className="apparel-brand mt-2 line-clamp-2 max-w-[280px] text-[13px] leading-relaxed sm:max-w-md sm:text-base">{description}</p>}
+        <a href="#seller-catalog" className="apparel-cover-cta mt-5 inline-flex h-11 w-fit items-center gap-2 rounded-full px-5 text-[13px] font-semibold transition-transform active:scale-[0.98]">
+          Смотреть коллекцию
+          <ArrowDown className="h-4 w-4" aria-hidden="true" />
+        </a>
       </div>
     </div>
   </section>;

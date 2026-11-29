@@ -521,9 +521,7 @@ export default function CheckoutUnified() {
                 <div className="mb-2 flex items-center gap-2">
                   <Store className="h-4 w-4 text-primary" />
                   <p className="text-[13.5px] font-semibold text-foreground">
-                    {apparel
-                      ? "Забрать или примерить можно в любом из магазинов:"
-                      : "Забрать заказ можно в любом из пунктов:"}
+                    Забрать заказ можно в любом из пунктов:
                   </p>
                 </div>
                 <ul className="space-y-1.5">

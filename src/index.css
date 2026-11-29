@@ -228,6 +228,9 @@
 .apparel-cover-action:hover { background: hsl(var(--apparel-cover-text) / .35); color: hsl(var(--apparel-cover-text)); }
 .apparel-cover-shade { background: var(--apparel-overlay); }
 .apparel-brand { color: hsl(var(--apparel-cover-text)); letter-spacing: 0; }
+.apparel-cover-cta { background: hsl(var(--apparel-cover-text)); color: hsl(var(--foreground)); box-shadow: 0 8px 24px hsl(0 0% 0% / .16); }
+.apparel-cover-cta:hover { background: hsl(var(--apparel-cover-text) / .9); }
+#seller-catalog { scroll-margin-top: 16px; }
 .seller-apparel .apparel-product { background: transparent; box-shadow: var(--apparel-shadow); }
 .seller-apparel .font-sans { font-family: 'Manrope', var(--font-sans); }
 .seller-apparel .apparel-product button:hover { background-color: hsl(var(--seller-deep)); color: hsl(var(--seller-deep-foreground)); }

@@ -12,6 +12,7 @@ import { SellerHero } from "@/components/seller/SellerHero";
 import { SellerAbout } from "@/components/seller/SellerAbout";
 import { SellerContactIcons } from "@/components/seller/SellerContactIcons";
 import { SellerDelivery } from "@/components/seller/SellerDelivery";
+import { SellerApparelTrust } from "@/components/seller/SellerApparelTrust";
 import { SellerTrustFooter, type SellerContacts } from "@/components/seller/SellerTrustFooter";
 import { SellerStickyCart } from "@/components/seller/SellerStickyCart";
 import { isApparelStore } from "@/lib/storefrontKind";
@@ -370,7 +371,7 @@ export default function SellerProfile() {
   };
   const locationLabel = farmer.city?.trim() || farmer.village?.trim() || null;
 
-  // Шаблон одежды: доверие к примерке и адреса магазинов
+  // Шаблон одежды: только реальные способы получения и адреса продавца
   const storefrontIsApparel =
     farmer.store_type === "apparel" || farmer.store_type === "craft" || isApparelStore(products);
   const pickupLines = (farmer.address_details || "")
@@ -385,14 +386,14 @@ export default function SellerProfile() {
       <SEO
         title={
           storefrontIsApparel
-            ? `${farmer.name} — одежда с примеркой${locationLabel ? ` в ${locationLabel}` : ""}`
+            ? `${farmer.name} — одежда и аксессуары${locationLabel ? ` в ${locationLabel}` : ""}`
             : `${farmer.name} — фермерские продукты на Locus`
         }
         description={
           storefrontIsApparel
             ? farmer.unique_fact ||
               farmer.description ||
-              `${farmer.name}: одежда и аксессуары с примеркой в магазине${locationLabel ? `, ${locationLabel}` : ""}.`
+              `${farmer.name}: одежда и аксессуары${locationLabel ? ` в ${locationLabel}` : ""}. Заказ без регистрации.`
             : farmer.unique_fact || farmer.description || `Продукты от ${farmer.name}. ${farmer.district}.`
         }
         image={farmer.hero_media_type === "image" ? farmer.hero_media_url || undefined : farmer.photo_url || undefined}
@@ -433,6 +434,13 @@ export default function SellerProfile() {
         onSearch={() => setSearchOpen(open => !open)}
       />
 
+      {storefrontIsApparel && (
+        <SellerApparelTrust
+          deliveryEnabled={farmer.delivery_enabled}
+          pickupEnabled={farmer.pickup_enabled}
+          city={locationLabel}
+        />
+      )}
 
       <main className="mx-auto w-full bg-[hsl(var(--seller-bg))] pb-2 pt-1.5">
         {/* 2. Условия получения — до каталога, чтобы снять страх доставки */}
@@ -535,7 +543,7 @@ export default function SellerProfile() {
           {/* 7. Иконки контактов — только на платных тарифах */}
           {canShowContacts && <SellerContactIcons contacts={farmer.contacts} />}
 
-          {/* 7.5. Где примерить — главный козырь офлайн-магазина */}
+          {/* 7.5. Адреса самовывоза — только если продавец включил этот способ */}
           {storefrontIsApparel && farmer.pickup_enabled && (
             <SellerPickupSpots lines={pickupLines} city={farmer.city} />
           )}
