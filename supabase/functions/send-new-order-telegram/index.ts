@@ -116,7 +116,12 @@ Deno.serve(async (req) => {
             .map((f: any) => `\n    ${String(f.label)}: ${String(f.value)}`)
             .join("")
         : "";
-      return `- ${title}${variant ? " " + variant : ""}${qtySuffix} = ${formatBYN(total)}${fields}`;
+      const addons = Array.isArray(it.custom_fields?.addons)
+        ? it.custom_fields.addons
+            .map((addon: { name: string; price: number }) => `\n    + ${addon.name} (${formatBYN(addon.price)} за шт.)`)
+            .join("")
+        : "";
+      return `- ${title}${variant ? " " + variant : ""}${qtySuffix} = ${formatBYN(total)}${fields}${addons}`;
     };
 
     const paymentLine =

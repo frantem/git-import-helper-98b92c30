@@ -146,12 +146,12 @@ const handler = async (req: Request): Promise<Response> => {
 
     const formatItemDetails = (item: OrderItemRaw) => {
       const variantSuffix = item.variant_label ? ` — ${item.variant_label}` : "";
-      let line = `• ${item.product?.title || "Товар"} — ${item.quantity} шт.${variantSuffix} × ${Math.floor(item.unit_price / 100)} р.`;
+      let line = `• ${item.product?.title || "Товар"} — ${item.quantity} шт.${variantSuffix} × ${(item.unit_price / 100).toFixed(2).replace(".", ",")} BYN`;
       if (item.custom_fields?.fields?.length) {
         line += "\n" + item.custom_fields.fields.map(f => `  ${f.label}: ${f.value}`).join("\n");
       }
       if (item.custom_fields?.addons?.length) {
-        line += "\n" + item.custom_fields.addons.map(a => `  + ${a.name}${a.price > 0 ? ` (${Math.floor(a.price / 100)} р.)` : ""}`).join("\n");
+        line += "\n" + item.custom_fields.addons.map(a => `  + ${a.name}${a.price > 0 ? ` (${(a.price / 100).toFixed(2).replace(".", ",")} BYN за шт.)` : ""}`).join("\n");
       }
       return line;
     };

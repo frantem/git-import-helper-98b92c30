@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice } from "@/lib/priceUtils";
 import { BynSymbol } from "@/components/ui/byn-symbol";
+import { OrderItemCustomFields } from "@/components/OrderItemCustomFields";
+import { cartItemTotal, guestOrderItem } from "@/lib/orderPricing";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 import { cleanSellerName } from "@/lib/sellerName";
 import { trackMetaEvent } from "@/lib/metaPixel";
@@ -85,6 +87,8 @@ function errorText(code?: string) {
     case "PRODUCT_NOT_FOUND":
     case "PRODUCT_FOREIGN":
       return "Товар изменился — обновите страницу и добавьте его заново.";
+    case "ADDON_INVALID":
+      return "Дополнение изменилось — откройте товар и выберите дополнения заново.";
     default:
       return "Не получилось отправить заказ. Попробуйте ещё раз.";
   }
@@ -291,14 +295,7 @@ export default function CheckoutUnified() {
 
     const { data, error: rpcError } = await supabase.rpc("create_guest_order" as never, {
       p_farmer_id: farmer.id,
-      p_items: items.map((item) => ({
-        product_id: item.product.id,
-        quantity: item.quantity,
-        variant_id: item.variant?.id ?? null,
-        fields: (item.customFields ?? [])
-          .filter((field) => field.value?.trim())
-          .map((field) => ({ label: field.label, value: field.value })),
-      })),
+      p_items: items.map(guestOrderItem),
       p_name: name.trim(),
       p_phone: `+375${digits}`,
       p_delivery_type: delivery,
@@ -678,7 +675,7 @@ export default function CheckoutUnified() {
             <ul className="max-h-[40vh] space-y-2.5 overflow-y-auto pr-0.5 md:max-h-none md:overflow-visible">
               {items.map((item) => {
                 const key = getItemKey(item);
-                const linePrice = (item.variant?.price ?? item.product.price) * item.quantity;
+                const linePrice = cartItemTotal(item);
                 return (
                   <li key={key} className="flex items-center gap-2.5">
                     <OptimizedImage
@@ -698,6 +695,7 @@ export default function CheckoutUnified() {
                             ? item.customFields.map((field) => `${field.label}: ${field.value}`).join(" · ")
                             : item.product.unit || "шт."}
                       </p>
+                      <OrderItemCustomFields customFields={{ addons: item.addons }} className="mt-1 space-y-0.5" />
                       <div className="mt-1 flex items-center gap-2">
                         <Button variant="outline" size="icon"
                           type="button"

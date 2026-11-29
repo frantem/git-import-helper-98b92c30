@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { Product } from "@/data/products";
 import { trackMetaEvent } from "@/lib/metaPixel";
+import { cartItemTotal, cartItemUnitPrice } from "@/lib/orderPricing";
 
 export interface CartItemVariant {
   id: string;
@@ -110,13 +111,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     resetCart = false,
   ) => {
     // Meta Pixel + CAPI: AddToCart (global — fires for any source)
-    const unitPrice = variant?.price ?? product.price;
-    const addonsPrice = addons?.reduce((s, a) => s + a.price, 0) || 0;
+    const unitPrice = cartItemUnitPrice({ product, quantity: 1, variant, addons });
     trackMetaEvent("AddToCart", {
       content_ids: [product.id],
       content_name: product.name,
       content_type: "product",
-      value: (unitPrice + addonsPrice) / 100,
+      value: unitPrice / 100,
       currency: "BYN",
     });
 
@@ -190,11 +190,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clearCart = () => setItems([]);
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = items.reduce((sum, item) => {
-    const price = item.variant?.price ?? item.product.price;
-    const addonsPrice = item.addons?.reduce((a, addon) => a + addon.price, 0) || 0;
-    return sum + (price + addonsPrice) * item.quantity;
-  }, 0);
+  const totalPrice = items.reduce((sum, item) => sum + cartItemTotal(item), 0);
 
   return (
     <CartContext.Provider

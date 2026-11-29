@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice } from "@/lib/priceUtils";
 import { BynSymbol } from "@/components/ui/byn-symbol";
+import { OrderItemCustomFields } from "@/components/OrderItemCustomFields";
+import { cartItemTotal, guestOrderItem } from "@/lib/orderPricing";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 import { cleanSellerName } from "@/lib/sellerName";
 import { cn } from "@/lib/utils";
@@ -61,6 +63,8 @@ function errorText(code?: string) {
     case "PRODUCT_NOT_FOUND":
     case "PRODUCT_FOREIGN":
       return "Товар изменился — обновите страницу и добавьте его заново.";
+    case "ADDON_INVALID":
+      return "Дополнение изменилось — откройте товар и выберите дополнения заново.";
     default:
       return "Не получилось отправить заказ. Попробуйте ещё раз.";
   }
@@ -144,14 +148,7 @@ export function SellerGuestCheckout({ farmer, onClose }: SellerGuestCheckoutProp
 
     const { data, error: rpcError } = await supabase.rpc("create_guest_order" as never, {
       p_farmer_id: farmer.id,
-      p_items: items.map((item) => ({
-        product_id: item.product.id,
-        quantity: item.quantity,
-        variant_id: item.variant?.id ?? null,
-        fields: (item.customFields ?? [])
-          .filter((field) => field.value?.trim())
-          .map((field) => ({ label: field.label, value: field.value })),
-      })),
+      p_items: items.map(guestOrderItem),
       p_name: name.trim(),
       p_phone: `+375${digits}`,
       p_delivery_type: delivery,
@@ -252,7 +249,7 @@ export function SellerGuestCheckout({ farmer, onClose }: SellerGuestCheckoutProp
               </p>
               <ul className="max-h-36 space-y-2 overflow-y-auto pr-1">
                 {items.map((item) => {
-                  const linePrice = (item.variant?.price ?? item.product.price) * item.quantity;
+                  const linePrice = cartItemTotal(item);
                   return (
                     <li key={getItemKey(item)} className="flex items-center gap-2">
                       <OptimizedImage
@@ -268,6 +265,7 @@ export function SellerGuestCheckout({ farmer, onClose }: SellerGuestCheckoutProp
                         <p className="text-[11px] leading-tight text-muted-foreground">
                           {item.variant?.unit || item.product.unit || "шт."} · × {item.quantity}
                         </p>
+                        <OrderItemCustomFields customFields={{ fields: item.customFields, addons: item.addons }} className="mt-1 space-y-0.5" />
                       </div>
                       <span className="shrink-0 text-[12.5px] font-semibold text-foreground">
                         {formatPrice(linePrice).formatted}

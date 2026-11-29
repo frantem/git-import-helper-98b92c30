@@ -1,1 +1,2 @@
 - Text apparel sizes in `products.unit` are parsed by `apparelSizes.ts`; the chosen size travels as cart custom field «Размер» since there is no variant row.
+- Cart and checkout use orderPricing helpers; guest orders send addon IDs only so the database snapshots authoritative prices and names and charges each unit consistently.
