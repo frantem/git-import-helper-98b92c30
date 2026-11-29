@@ -96,6 +96,8 @@ export function SellerOnboarding() {
   const [screenshotColors, setScreenshotColors] = useState<string[]>([]);
   const [createdSlug, setCreatedSlug] = useState("");
   const [productPhotos, setProductPhotos] = useState<Array<{ id: string; url: string; title: string }>>([]);
+  const [heroUrl, setHeroUrl] = useState<string | null>(null);
+  const [uploadingHero, setUploadingHero] = useState(false);
   const [photoQueue, setPhotoQueue] = useState<string[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const creatingRef = useRef(false);
@@ -270,7 +272,7 @@ export function SellerOnboarding() {
   };
 
   const createStore = async () => {
-    if (creatingRef.current || uploadingPhoto || uploadingLogo || photoQueue.length) return;
+    if (creatingRef.current || uploadingHero || uploadingPhoto || uploadingLogo || photoQueue.length) return;
     setError(null);
     if (storeName.trim().length < 2) {
       setError("Придумайте название витрины");
@@ -305,7 +307,7 @@ export function SellerOnboarding() {
             photo_url: logoUrl || null,
             theme: fallbackBrand,
             description: businessDescription.trim() || null,
-            ...(productPhotos[0] ? { hero_media_url: productPhotos[0].url, hero_media_type: "image" } : {}),
+            ...(heroUrl ? { hero_media_url: heroUrl, hero_media_type: "image" } : {}),
           })
           .eq("id", result.id);
         if (updateError) throw updateError;
@@ -339,6 +341,24 @@ export function SellerOnboarding() {
     } finally {
       creatingRef.current = false;
       setLoading(false);
+    }
+  };
+
+  const uploadHeroPhoto = async (file: File) => {
+    setUploadingHero(true);
+    setError(null);
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) throw new Error("No session");
+      const image = await compressImage(file, "banner");
+      const path = `${data.user.id}/hero-${crypto.randomUUID()}.jpg`;
+      const { error: uploadError } = await supabase.storage.from("product-images").upload(path, image, { contentType: image.type });
+      if (uploadError) throw uploadError;
+      setHeroUrl(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
+    } catch {
+      setError("Не удалось загрузить обложку. Попробуйте ещё раз.");
+    } finally {
+      setUploadingHero(false);
     }
   };
 
@@ -715,9 +735,35 @@ export function SellerOnboarding() {
               </label>
             </div>
 
+            <section className="space-y-2">
+              <h2 className="text-sm font-medium text-foreground">Обложка витрины</h2>
+              {heroUrl ? (
+                <div className="relative aspect-video overflow-hidden rounded-lg border border-border bg-muted">
+                  <img src={heroUrl} alt="Обложка витрины" className="h-full w-full object-cover" />
+                  <Button size="icon" variant="secondary" className="absolute right-1 top-1 h-8 w-8" aria-label="Удалить обложку" onClick={() => setHeroUrl(null)}>
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <label className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background text-sm text-foreground">
+                  {uploadingHero ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                  {uploadingHero ? "Загружаем обложку…" : "Добавить обложку"}
+                  <input type="file" accept="image/*" className="hidden" aria-label="Обложка витрины" disabled={uploadingHero} onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) {
+                      if (!file.type.startsWith("image/") || file.size > 20 * 1024 * 1024) setError("Выберите изображение размером до 20 МБ.");
+                      else void uploadHeroPhoto(file);
+                    }
+                    event.target.value = "";
+                  }} />
+                </label>
+              )}
+              <p className="text-xs leading-relaxed text-muted-foreground">Широкое фото для шапки сайта: процесс работы, мастерская или атмосферный кадр. Необязательно.</p>
+            </section>
+
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-medium text-foreground">Фото товаров</h2>
+                <h2 className="text-sm font-medium text-foreground">Первые товары</h2>
                 <span className="text-xs text-muted-foreground">{productPhotos.length} / {MAX_STARTER_PHOTOS}</span>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -725,7 +771,6 @@ export function SellerOnboarding() {
                   <div key={photo.id} className="space-y-2">
                     <div className="relative aspect-square overflow-hidden rounded-lg border border-border bg-muted">
                       <img src={photo.url} alt={`Товар ${index + 1}`} className="h-full w-full object-cover" />
-                      {index === 0 && <span className="absolute bottom-2 left-2 rounded bg-background px-2 py-1 text-xs text-foreground">Обложка</span>}
                       <Button size="icon" variant="secondary" className="absolute right-1 top-1 h-8 w-8" aria-label={`Удалить фото ${index + 1}`} onClick={() => setProductPhotos((current) => current.filter((item) => item.id !== photo.id))}>
                         <X className="h-4 w-4" />
                       </Button>
@@ -749,14 +794,14 @@ export function SellerOnboarding() {
                   }} />
                 </label>
               )}
-              <p className="text-xs leading-relaxed text-muted-foreground">Первое фото станет обложкой. Карточки сохранятся как черновики — цены, состав и публикацию вы настроите после создания.</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">Каждое фото станет товаром-черновиком. Карточки сохранятся как черновики — цены, состав и публикацию вы настроите после создания.</p>
             </section>
 
             {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-600">{error}</p>}
 
             <Button
               onClick={createStore}
-              disabled={loading || uploadingLogo || uploadingPhoto || photoQueue.length > 0}
+              disabled={loading || uploadingLogo || uploadingHero || uploadingPhoto || photoQueue.length > 0}
               className="h-12 w-full rounded-xl bg-[#E5453D] text-[15px] font-semibold hover:bg-[#D43830]"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Создать"}
