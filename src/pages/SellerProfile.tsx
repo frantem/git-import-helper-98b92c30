@@ -352,7 +352,8 @@ export default function SellerProfile() {
   }
 
   const themeName = isLegacyTheme(farmer.theme) ? (farmer.theme as string) : "forest";
-  const themeStyle = { ...sellerThemeStyle(farmer.theme), ...sellerDesignStyle(farmer.design) };
+  const apparelTemplate = farmer.store_type === "apparel" || farmer.store_type === "craft" || isApparelStore(products);
+  const themeStyle = { ...sellerThemeStyle(farmer.theme), ...sellerDesignStyle(farmer.design, apparelTemplate) };
   loadDesignFont(farmer.design);
   const headerStyle = normalizeDesign(farmer.design).header_style || "gradient";
   const themeClassName = isLegacyTheme(farmer.theme) ? `seller-theme-${themeName}` : "";
@@ -442,6 +443,7 @@ export default function SellerProfile() {
 
         <SellerCategoryTabs
           categories={groupedProducts.map((g) => ({ slug: g.slug, name: g.name, emoji: g.emoji }))}
+          isApparel={storefrontIsApparel}
         />
 
         <div className="px-3 pt-2">
@@ -480,7 +482,7 @@ export default function SellerProfile() {
                   <h2
                     className={
                       storefrontIsApparel
-                        ? "mb-3 text-[13px] font-semibold uppercase tracking-[0.12em] text-foreground"
+                        ? "mb-3 font-serif text-[23px] font-medium text-foreground"
                         : "mb-2 font-sans text-[18px] font-bold tracking-tight text-foreground md:text-2xl"
                     }
                   >
@@ -490,7 +492,7 @@ export default function SellerProfile() {
                   <div
                     className={
                       storefrontIsApparel
-                        ? "grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4"
+                        ? "grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 md:gap-x-5 md:gap-y-7"
                         : "grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3"
                     }
                   >

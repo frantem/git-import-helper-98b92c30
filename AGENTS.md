@@ -67,5 +67,5 @@ Lovable синхронизирован с этим репозиторием: к�
 - No await of Supabase calls in onAuthStateChange (defer via setTimeout): it deadlocks setSession.
 
 - Product photos are 1:1 and covers 2:1 in every niche: template geometry is fixed.
-- Image recognition only via `vision-deepseek` (screenshot as data URL, never stored); generation falls back to browser colors.
-- Storefront styling = enum keys in `farmers.design` (`src/lib/sellerDesign.ts`); AI picks only listed values so checkout never varies. DeepSeek is text-only, so logo/screenshot colors are extracted client-side and screenshots are never uploaded.
+- Image recognition uses only `vision-deepseek`, transient data URLs and business context; shared `_shared/brandPalette.ts` validates color roles and monochrome branding.
+- `farmers.design` uses validated enums; apparel locks layout, square media and controls in the common template so styling never changes checkout.

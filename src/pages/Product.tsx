@@ -619,10 +619,10 @@ export default function Product() {
   ];
   const hasNutrition = nutrition.some(n => n.value != null);
 
-    const productThemeStyle = dbProduct?.farmers ? { ...sellerThemeStyle(dbProduct.farmers.theme ?? null), ...sellerDesignStyle(dbProduct.farmers.design) } : undefined;
+    const productThemeStyle = dbProduct?.farmers ? { ...sellerThemeStyle(dbProduct.farmers.theme ?? null), ...sellerDesignStyle(dbProduct.farmers.design, isApparel) } : undefined;
   const displayName = product.name ? product.name.charAt(0).toUpperCase() + product.name.slice(1) : product.name;
 
-  return <div className="min-h-screen bg-[hsl(var(--seller-bg))]" style={productThemeStyle}>
+  return <div className={cn("min-h-screen bg-[hsl(var(--seller-bg))]", isApparel && "seller-apparel")} style={productThemeStyle}>
       <SEO
         title={productSeoTitle}
         description={productSeoDescription}
@@ -633,18 +633,18 @@ export default function Product() {
         noindex={!!isArchived}
       />
 
-      <div className="border-b border-[#EFECE6] bg-[#FCFBF9]">
+      <div className="border-b border-border bg-card">
         <div className="container mx-auto flex h-12 items-center px-3 md:px-4">
           {sellerHref ? (
             <Link
               to={sellerHref}
-              className="inline-flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-[#1A1A1A]"
+              className="inline-flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-foreground"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               <span className="truncate">Назад в магазин{sellerName ? ` ${sellerName}` : ""}</span>
             </Link>
           ) : (
-            <Link to="/" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1A1A1A]">
+            <Link to="/" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
               <ArrowLeft className="h-4 w-4" />
               На главную
             </Link>
@@ -664,7 +664,7 @@ export default function Product() {
                       <button
                         type="button"
                         onClick={() => setLightboxIndex(index)}
-                        className={cn("relative w-full overflow-hidden rounded-b-[28px] bg-card cursor-zoom-in lg:rounded-2xl", "aspect-square")}
+                        className={cn("apparel-detail-photo relative w-full overflow-hidden rounded-b-[28px] bg-card cursor-zoom-in lg:rounded-2xl", "aspect-square")}
                         aria-label="Открыть фото"
                       >
                         <OptimizedImage src={img} alt={`${product.name} - фото ${index + 1}`} preset="detail" className="h-full w-full" loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} />
@@ -676,7 +676,7 @@ export default function Product() {
               </Carousel> : <button
                 type="button"
                 onClick={() => setLightboxIndex(0)}
-                className={cn("relative w-full overflow-hidden rounded-b-[28px] bg-card cursor-zoom-in lg:rounded-2xl", "aspect-square")}
+                className={cn("apparel-detail-photo relative w-full overflow-hidden rounded-b-[28px] bg-card cursor-zoom-in lg:rounded-2xl", "aspect-square")}
                 aria-label="Открыть фото"
               >
                 <OptimizedImage src={product.image} alt={product.name} preset="detail" className="h-full w-full" loading="eager" fetchPriority="high" />
@@ -703,7 +703,7 @@ export default function Product() {
           </div>
 
           {/* Info card */}
-          <div className="relative -mt-7 rounded-t-[28px] bg-[hsl(var(--seller-bg))] px-4 pt-5 lg:mt-0 lg:w-96 lg:flex-shrink-0 lg:rounded-2xl lg:px-0 lg:pt-0">
+          <div className="apparel-detail-info relative -mt-7 rounded-t-[28px] bg-[hsl(var(--seller-bg))] px-4 pt-5 lg:mt-0 lg:w-96 lg:flex-shrink-0 lg:rounded-2xl lg:px-0 lg:pt-0">
             {/* Meta row: rating + availability */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               {displayRating !== null && displayReviewCount > 0 && <span className="flex items-center gap-1">
@@ -735,7 +735,7 @@ export default function Product() {
             </div>
 
             {/* Title */}
-            <h1 className="mt-1 font-sans text-2xl font-bold leading-tight text-foreground">{displayName}</h1>
+            <h1 className="apparel-detail-title mt-1 font-sans text-2xl font-bold leading-tight text-foreground">{displayName}</h1>
 
             {/* Price details (unit + old price) */}
             <div className="mt-1 flex items-baseline gap-2 text-sm">
@@ -759,7 +759,7 @@ export default function Product() {
                   {apparelSizes.map((size) => {
                     const active = selectedSize === size;
                     return (
-                      <button
+                      <Button variant="ghost"
                         key={size}
                         type="button"
                         aria-pressed={active}
@@ -772,7 +772,7 @@ export default function Product() {
                         )}
                       >
                         {size}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -787,19 +787,20 @@ export default function Product() {
                 )}
                 <div className="flex flex-wrap gap-2">
                   {variants.map((variant) => (
-                    <button
+                    <Button variant="ghost"
                       key={variant.id}
+                      aria-pressed={selectedVariant?.id === variant.id}
                       onClick={() => setSelectedVariantId(variant.id)}
                       className={cn(
-                        "min-w-[52px] rounded-xl border-2 px-3 text-sm font-semibold transition-colors",
+                        "min-w-[52px] rounded-[var(--seller-radius-btn,0.75rem)] border-2 px-3 text-sm font-semibold transition-colors",
                         isApparel ? "py-2.5" : "py-[4px]",
                         selectedVariant?.id === variant.id
-                          ? "border-primary bg-primary/10 text-primary"
+                          ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-secondary text-foreground hover:border-primary/50 hover:bg-secondary/80",
                       )}
                     >
                       {variant.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>

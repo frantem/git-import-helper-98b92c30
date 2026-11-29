@@ -127,7 +127,7 @@ function hexToHslString(hex: string): string {
 }
 
 /** CSS-переменные оформления для корня витрины. Пустой design → пустой стиль. */
-export function sellerDesignStyle(raw: unknown): CSSProperties {
+export function sellerDesignStyle(raw: unknown, apparel = false): CSSProperties {
   const d = normalizeDesign(raw);
   const style: Record<string, string> = {};
   if (d.font && DESIGN_FONTS[d.font].family) style["--seller-font-heading"] = DESIGN_FONTS[d.font].family;
@@ -139,6 +139,11 @@ export function sellerDesignStyle(raw: unknown): CSSProperties {
   if (d.accent2) {
     style["--seller-accent"] = hexToHslString(d.accent2);
     style["--seller-accent-foreground"] = luminance(hexToRgb(d.accent2)) > 0.5 ? "0 0% 8%" : "0 0% 100%";
+  }
+  if (apparel) {
+    style["--seller-font-heading"] = DESIGN_FONTS.modern.family;
+    style["--seller-radius-btn"] = "9999px";
+    style["--seller-radius-card"] = "0.5rem";
   }
   return style as CSSProperties;
 }

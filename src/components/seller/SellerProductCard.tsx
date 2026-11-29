@@ -10,6 +10,7 @@ import { formatPrice, calculateOldPrice } from "@/lib/priceUtils";
 import { BynSymbol } from "@/components/ui/byn-symbol";
 import { OptimizedImage } from "@/components/ui/optimized-image";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 /** «~30мин. / ~3ч. / ~2дн.» — как на главной странице маркетплейса. */
 function formatPrepTime(prepMinutes?: number, leadHours?: number): { label: string; isInStock: boolean } {
@@ -179,14 +180,15 @@ export const SellerProductCard = memo(function SellerProductCard({
         }
       }}
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-[var(--seller-radius-card,0.75rem)] bg-card shadow-sm transition-shadow hover:shadow-md",
+        "group relative flex flex-col overflow-hidden",
+        isApparel ? "apparel-product" : "rounded-[var(--seller-radius-card,0.75rem)] bg-card shadow-sm transition-shadow hover:shadow-md",
         className,
       )}
     >
       <div className="relative">
         <div
           className={cn(
-            "overflow-hidden rounded-t-[var(--seller-radius-card,0.75rem)] bg-secondary",
+            isApparel ? "overflow-hidden rounded-lg bg-secondary" : "overflow-hidden rounded-t-[var(--seller-radius-card,0.75rem)] bg-secondary",
             "aspect-square",
           )}
         >
@@ -229,15 +231,15 @@ export const SellerProductCard = memo(function SellerProductCard({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-3">
-        <h3 className="mt-2 line-clamp-2 font-sans text-[14px] font-semibold leading-[1.25] text-foreground">
+      <div className={cn("flex flex-1 flex-col", isApparel ? "pb-1 pt-2" : "p-3")}>
+        <h3 className={cn("line-clamp-2 font-sans text-[14px] leading-[1.35] text-foreground", isApparel ? "font-medium" : "mt-2 font-semibold")}>
           {product.name}
         </h3>
 
         {isApparel && sizes.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {sizes.slice(0, 6).map((variant) => (
-              <button
+              <Button variant="ghost"
                 key={variant.id}
                 type="button"
                 aria-pressed={sizeId === variant.id}
@@ -255,13 +257,13 @@ export const SellerProductCard = memo(function SellerProductCard({
                 )}
               >
                 {variant.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}
 
         <div className="mt-1 flex items-baseline gap-1.5">
-          <span className={cn("shrink-0 whitespace-nowrap text-[16px] font-bold leading-none", isLowestPrice ? "text-[#d41111]" : "text-foreground")}>
+          <span className={cn("shrink-0 whitespace-nowrap leading-none", isApparel ? "text-[14px] font-semibold" : "text-[16px] font-bold", isLowestPrice ? "text-destructive" : "text-foreground")}>
             {priceFormatted.formatted}
             <BynSymbol />
           </span>
@@ -276,7 +278,7 @@ export const SellerProductCard = memo(function SellerProductCard({
           </span>
         )}
 
-        {!isOutOfStock && (
+        {!isOutOfStock && !isApparel && (
           <div className="mt-auto flex items-center gap-1 pt-1.5 text-[11px] leading-tight">
             <StatusIcon
               className={cn("h-3 w-3 shrink-0", isFast ? "text-emerald-600" : "text-muted-foreground")}
@@ -294,7 +296,7 @@ export const SellerProductCard = memo(function SellerProductCard({
         )}
 
         {quantity === 0 ? (
-          <button
+          <Button variant="ghost"
             onClick={handleAddToCart}
             disabled={isOutOfStock}
             className={cn(
@@ -305,26 +307,26 @@ export const SellerProductCard = memo(function SellerProductCard({
           >
             {!isOutOfStock && <ShoppingCart className="h-4 w-4" />}
             {isOutOfStock ? "Нет в наличии" : "В корзину"}
-          </button>
+          </Button>
         ) : (
           <div className="cart-pop mt-2 flex h-9 items-center justify-between rounded-[var(--seller-radius-btn,0.5rem)] border border-[hsl(var(--seller-deep))]/15 bg-[hsl(var(--seller-deep))]/[0.06] px-1">
-            <button
+            <Button variant="ghost" size="icon"
               onClick={handleDecrease}
               aria-label="Убрать одну штуку"
               className="flex h-7 w-8 items-center justify-center rounded-lg text-foreground transition-colors active:bg-black/5"
             >
               <Minus className="h-4 w-4" />
-            </button>
+            </Button>
             <span className="min-w-4 text-center text-[13px] font-bold tabular-nums text-foreground" aria-live="polite">
               {quantity}
             </span>
-            <button
+            <Button variant="ghost" size="icon"
               onClick={handleIncrease}
               aria-label="Добавить ещё одну штуку"
               className="flex h-7 w-8 items-center justify-center rounded-lg text-foreground transition-colors active:bg-black/5"
             >
               <Plus className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         )}
       </div>

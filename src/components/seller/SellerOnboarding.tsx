@@ -414,16 +414,18 @@ export function SellerOnboarding() {
       // Нейросеть смотрит скриншот Instagram; при сбое остаются цвета, посчитанные в браузере
       let visionColors: string[] = [];
       let visionStyle = "";
+      let visionPalette: ReturnType<typeof parseVisionAnswer>["palette"] = null;
       if (screenshotFile) {
         try {
           const image = await screenshotToDataUrl(screenshotFile);
           if (image) {
             const { data: vision } = await supabase.functions.invoke("vision-deepseek", {
-              body: { image, prompt: SCREENSHOT_VISION_PROMPT },
+              body: { image, prompt: `${SCREENSHOT_VISION_PROMPT}\nНиша: ${storeType}. Описание бизнеса: ${businessDescription.trim().slice(0, 500)}` },
             });
             const parsedVision = parseVisionAnswer((vision as { text?: string } | null)?.text);
             visionColors = parsedVision.colors;
             visionStyle = parsedVision.style;
+            visionPalette = parsedVision.palette;
           }
         } catch {
           /* продолжаем без распознавания */
@@ -437,6 +439,7 @@ export function SellerOnboarding() {
           colors: [...visionColors, ...logoColors, ...screenshotColors].slice(0, 12),
           vision_colors: visionColors,
           vision_style: visionStyle,
+          vision_palette: visionPalette,
           has_screenshot: !!screenshotPreview,
           products: productPhotos.map((photo) => ({ id: photo.id, title: photo.title.trim().slice(0, 100) })),
         },

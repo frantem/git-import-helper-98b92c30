@@ -56,12 +56,13 @@ export async function extractImageColors(file: File, count = 5, options: Extract
       buckets.set(key, cur);
     }
     const colors = [...buckets.values()]
+      // Small details never outrank a repeated palette in the local fallback.
+      .filter((bucket) => !options.screenshot || bucket.n / (size * size) >= 0.04)
       .sort((a, b) => b.n - a.n)
       .map(({ n, r, g, b }) =>
         `#${[r / n, g / n, b / n].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`.toUpperCase(),
       );
-    const picked = options.screenshot ? colors.filter((hex) => !isNeutralColor(hex)) : colors;
-    return picked.slice(0, count);
+    return colors.slice(0, count);
   } catch {
     return [];
   } finally {
@@ -74,19 +75,14 @@ export async function extractImageColors(file: File, count = 5, options: Extract
  * Серый выбирается, только если в палитре вообще нет выраженного цвета.
  */
 export function pickBrandColor(colors: string[]): string | null {
-  const vivid = colors.filter((hex) => !isNeutralColor(hex));
-  const pool = vivid.length ? vivid : colors;
-  let best: string | null = null;
-  let bestScore = -1;
-  for (const hex of pool) {
+  // Colors are ordered by area, not saturation; an incidental red must not win.
+  for (const hex of colors) {
     const n = parseInt(hex.slice(1), 16);
     const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
     const max = Math.max(r, g, b), min = Math.min(r, g, b);
     const l = (max + min) / 510;
-    const sat = max === min ? 0 : (max - min) / 255;
     if (l > 0.92 || l < 0.06) continue;
-    const score = sat * 2 + (1 - Math.abs(l - 0.45));
-    if (score > bestScore) { bestScore = score; best = hex; }
+    return hex;
   }
-  return best;
+  return null;
 }

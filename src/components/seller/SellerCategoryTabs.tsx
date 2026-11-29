@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 /** id секции каталога: слаг категории может содержать пробелы и кириллицу. */
 export function catSectionId(slug: string) {
@@ -18,7 +19,7 @@ interface Category {
  * Быстрый серфинг: тап плавно прокручивает к нужной секции каталога,
  * «Все» возвращает к началу каталога. Названия — из категорий продавца.
  */
-export function SellerCategoryTabs({ categories }: { categories: Category[] }) {
+export function SellerCategoryTabs({ categories, isApparel = false }: { categories: Category[]; isApparel?: boolean }) {
   const [active, setActive] = useState<string>("all");
 
   if (categories.length < 2) return null;
@@ -30,25 +31,27 @@ export function SellerCategoryTabs({ categories }: { categories: Category[] }) {
   };
 
   return (
-    <div className="scrollbar-hide -mx-3 overflow-x-auto px-3 pt-2">
+    <div className={cn("scrollbar-hide overflow-x-auto px-3 pt-2", !isApparel && "-mx-3")}>
       <div className="flex w-max gap-1.5">
         {[{ slug: "all", name: "Все", emoji: null }, ...categories].map((category) => {
           const isActive = active === category.slug;
           return (
-            <button
+            <Button
               key={category.slug}
+              variant="ghost"
               type="button"
+              aria-pressed={isActive}
               onClick={() => go(category.slug)}
               className={cn(
                 "h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-colors",
                 isActive
                   ? "bg-[hsl(var(--seller-deep))] text-[hsl(var(--seller-deep-foreground))]"
-                  : "bg-card text-foreground/80 ring-1 ring-black/[0.05]",
+                  : "bg-card text-foreground/80 ring-1 ring-border",
               )}
             >
               {category.emoji ? `${category.emoji} ` : ""}
               {category.name}
-            </button>
+            </Button>
           );
         })}
       </div>

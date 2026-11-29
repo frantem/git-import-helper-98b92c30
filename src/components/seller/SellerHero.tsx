@@ -4,6 +4,7 @@ import { ChevronRight, Instagram, MapPin, MessageCircle, Star } from "lucide-rea
 import { cleanSellerName } from "@/lib/sellerName";
 import { cdnImage } from "@/lib/imageCdn";
 import { cn } from "@/lib/utils";
+import { ApparelHero } from "./ApparelHero";
 
 interface SellerHeroProps {
   name: string;
@@ -56,6 +57,8 @@ export const SellerHero = memo(function SellerHero({
   const showRating = !!rating && rating > 0;
   const acceptsOrders = productsCount > 0;
   const reviewsHref = sellerSlug ? `/seller/${sellerSlug}/reviews` : null;
+
+  if (isApparel) return <ApparelHero name={displayName} coverUrl={coverUrl} avatarUrl={avatarUrl} description={description} location={cleanLocation} instagram={instagramHandle} contactHref={contactHref} productsCount={productsCount} loading={productsLoading} />;
 
   return (
     <section className="mx-auto w-full max-w-3xl px-3 pt-2 sm:max-w-6xl">
