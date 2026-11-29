@@ -1,0 +1,23 @@
+{
+  "result": {
+    "code": "826C33",
+    "total": 2300,
+    "order_id": "826c33f4-0447-4cc1-b018-78166606467e"
+  },
+  "item": {
+    "product_id": "e037387f-afba-4b00-9cff-e22b9c5c38ab",
+    "farmer_id": "7947fd5c-cded-4786-84d8-ac9533b6138e",
+    "quantity": 2,
+    "unit_price": 1150,
+    "variant_label": "100 гр.",
+    "custom_fields": {
+      "addons": [
+        {
+          "addonId": "f1cb6e2a-12c4-4a58-873e-71f003881ed9",
+          "name": "Красный перчик чили",
+          "price": 50
+        }
+      ]
+    }
+  }
+}
