@@ -111,6 +111,7 @@ export type Database = {
           delivery_note: string | null
           delivery_terms: string | null
           description: string | null
+          design: Json
           district: string | null
           free_delivery_from: number | null
           hero_media_type: string | null
@@ -153,6 +154,7 @@ export type Database = {
           delivery_note?: string | null
           delivery_terms?: string | null
           description?: string | null
+          design?: Json
           district?: string | null
           free_delivery_from?: number | null
           hero_media_type?: string | null
@@ -195,6 +197,7 @@ export type Database = {
           delivery_note?: string | null
           delivery_terms?: string | null
           description?: string | null
+          design?: Json
           district?: string | null
           free_delivery_from?: number | null
           hero_media_type?: string | null

@@ -1,0 +1,1 @@
+ALTER TABLE public.farmers ADD COLUMN IF NOT EXISTS design jsonb NOT NULL DEFAULT '{}'::jsonb;
