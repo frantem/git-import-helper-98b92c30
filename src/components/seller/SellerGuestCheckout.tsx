@@ -148,6 +148,9 @@ export function SellerGuestCheckout({ farmer, onClose }: SellerGuestCheckoutProp
         product_id: item.product.id,
         quantity: item.quantity,
         variant_id: item.variant?.id ?? null,
+        fields: (item.customFields ?? [])
+          .filter((field) => field.value?.trim())
+          .map((field) => ({ label: field.label, value: field.value })),
       })),
       p_name: name.trim(),
       p_phone: `+375${digits}`,

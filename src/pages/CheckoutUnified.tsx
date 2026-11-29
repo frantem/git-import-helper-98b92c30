@@ -295,6 +295,9 @@ export default function CheckoutUnified() {
         product_id: item.product.id,
         quantity: item.quantity,
         variant_id: item.variant?.id ?? null,
+        fields: (item.customFields ?? [])
+          .filter((field) => field.value?.trim())
+          .map((field) => ({ label: field.label, value: field.value })),
       })),
       p_name: name.trim(),
       p_phone: `+375${digits}`,
@@ -689,7 +692,11 @@ export default function CheckoutUnified() {
                         {item.product.name}
                       </p>
                       <p className="text-[11.5px] leading-tight text-muted-foreground">
-                        {item.variant?.unit || item.product.unit || "шт."}
+                        {item.variant
+                          ? [item.variant.label, item.variant.unit].filter(Boolean).join(" · ")
+                          : item.customFields?.length
+                            ? item.customFields.map((field) => `${field.label}: ${field.value}`).join(" · ")
+                            : item.product.unit || "шт."}
                       </p>
                       <div className="mt-1 flex items-center gap-2">
                         <Button variant="outline" size="icon"

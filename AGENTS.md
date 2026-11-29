@@ -33,16 +33,16 @@ pull request'ы. Поэтому ветки и PR не нужны: **коммит
 
 ## Архитектура сторис
 
-- Keep seller subscription pricing and unrestricted feature entitlement in shared pure helpers; retain legacy plan storage values only for compatibility with existing subscription requests.
-- Initialize seller trial dates in the database when a farmer is created; display these stored dates rather than restarting a trial on page visits.
-- Seller and admin product forms share food-detail validation and nullable nutrition parsing so optional nutrition behaves identically on creation and editing.
+- Seller pricing/entitlement live in shared pure helpers; legacy plan values kept only for compatibility.
+- Trial dates are set in the DB on farmer creation; UI shows stored dates.
+- Seller and admin product forms share food-detail validation and nullable nutrition parsing.
 
-- Checkout reads receiving methods, delivery terms and pickup address/hours directly from farmers; buyer contact drafts are scoped to guest or auth user ID to avoid mixing accounts.
-- Seller storefronts render farmer and product data before reviews and stats; scope auxiliary product queries to loaded product IDs so secondary data never blocks the first catalog paint.
+- Checkout reads receiving/delivery/pickup terms from farmers; buyer contact drafts are scoped per guest or user ID.
+- Storefronts render farmer/products before reviews and stats; auxiliary queries are scoped to loaded product IDs.
 
-- Personal seller storefronts use a seller-only category comparator for ordering; keep marketplace category ordering and shared product cards unchanged.
+- Personal storefronts order categories with a seller-only comparator.
 
-- Keep the `/for-sellers` marketing theme scoped to its root CSS class and compose its illustrative previews locally; this prevents the marketing redesign from changing the storefront or authenticated seller tools.
+- `/for-sellers` theme is scoped to its root CSS class with local previews, so it never restyles storefronts or seller tools.
 
 - Каждый шаблон сторис имеет отдельный маршрут и холст, но переиспользует общие выбор товаров, фон и экспорт — так шаблоны развиваются независимо без дублирования основной логики.
 - Экспорт сторис рендерится заранее в фоне, а на Android файл отдаётся по публичной https-ссылке с `download` из папки продавца в хранилище — встроенные браузеры (Telegram и др.) игнорируют скачивание blob-ссылок, а действие по нажатию должно выполняться без задержки.
@@ -66,4 +66,6 @@ Lovable синхронизирован с этим репозиторием: к�
 где владелец проверяет изменения до деплоя.
 - No await of Supabase calls in onAuthStateChange (defer via setTimeout): it deadlocks setSession.
 
+- Product photos are 1:1 and covers 2:1 in every niche: template geometry is fixed.
+- Image recognition only via `vision-deepseek` (screenshot as data URL, never stored); generation falls back to browser colors.
 - Storefront styling = enum keys in `farmers.design` (`src/lib/sellerDesign.ts`); AI picks only listed values so checkout never varies. DeepSeek is text-only, so logo/screenshot colors are extracted client-side and screenshots are never uploaded.
