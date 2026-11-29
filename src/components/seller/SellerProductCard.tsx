@@ -223,7 +223,7 @@ export const SellerProductCard = memo(function SellerProductCard({
       </div>
 
       <div className="flex flex-1 flex-col p-3">
-        <h3 className="mt-2 line-clamp-2 text-[14px] font-semibold leading-[1.25] text-foreground [font-family:var(--seller-font-heading,inherit)]">
+        <h3 className="mt-2 line-clamp-2 font-sans text-[14px] font-semibold leading-[1.25] text-foreground">
           {product.name}
         </h3>
 

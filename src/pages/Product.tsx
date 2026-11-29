@@ -717,7 +717,7 @@ export default function Product() {
             </div>
 
             {/* Title */}
-            <h1 className="mt-1 text-2xl font-bold leading-tight text-foreground [font-family:var(--seller-font-heading,inherit)]">{displayName}</h1>
+            <h1 className="mt-1 font-sans text-2xl font-bold leading-tight text-foreground">{displayName}</h1>
 
             {/* Price details (unit + old price) */}
             <div className="mt-1 flex items-baseline gap-2 text-sm">
