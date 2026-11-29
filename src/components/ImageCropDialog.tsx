@@ -8,7 +8,7 @@ interface ImageCropDialogProps {
   imageSrc: string | null;
   onCancel: () => void;
   onCropped: (blob: Blob) => void;
-  /** Output max size in pixels (square). Default 800. Used when outputWidth/Height not given. */
+  /** Output max width in pixels. Default 800. Used when outputWidth/Height not given. */
   outputSize?: number;
   /** Aspect ratio of the crop area. Default 1 (square). */
   aspect?: number;
@@ -47,7 +47,7 @@ export function ImageCropDialog({
     setProcessing(true);
     try {
       const w = outputWidth ?? Math.min(outputSize, Math.round(croppedAreaPixels.width));
-      const h = outputHeight ?? w;
+      const h = outputHeight ?? Math.max(1, Math.round(w / aspect));
       const blob = await getCroppedBlob(imageSrc, croppedAreaPixels, w, h);
       onCropped(blob);
       // reset

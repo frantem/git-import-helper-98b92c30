@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { compressImage } from "@/lib/imageUtils";
 import { cdnImage } from "@/lib/imageCdn";
+import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { BRAND_PRESETS, themeToHex } from "@/lib/sellerTheme";
 import {
   DESIGN_BACKGROUNDS,
@@ -33,6 +34,7 @@ export function SellerAppearanceCard() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [coverCropSrc, setCoverCropSrc] = useState<string | null>(null);
   const [design, setDesign] = useState<SellerDesign>({});
 
   const [hero, setHero] = useState({
@@ -81,6 +83,10 @@ export function SellerAppearanceCard() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => () => {
+    if (coverCropSrc) URL.revokeObjectURL(coverCropSrc);
+  }, [coverCropSrc]);
 
   const uploadFile = async (file: File, kind: "image" | "video"): Promise<string | null> => {
     if (!user) return null;
@@ -157,11 +163,11 @@ export function SellerAppearanceCard() {
       <div>
         <Label>Обложка витрины</Label>
         {hero.hero_media_url && (
-          <div className="mb-2 overflow-hidden rounded-xl">
+          <div className="relative mb-2 aspect-[2/1] overflow-hidden rounded-xl">
             {hero.hero_media_type === "video" ? (
-              <video src={hero.hero_media_url} className="h-36 w-full object-cover" muted playsInline controls />
+              <video src={hero.hero_media_url} className="absolute inset-0 h-full w-full object-cover" muted playsInline controls />
             ) : (
-              <img src={cdnImage(hero.hero_media_url, "banner")} alt="" className="h-36 w-full object-cover" />
+              <img src={cdnImage(hero.hero_media_url, "banner")} alt="" className="absolute inset-0 h-full w-full object-cover" />
             )}
           </div>
         )}
@@ -172,11 +178,10 @@ export function SellerAppearanceCard() {
               type="file"
               accept="image/*"
               className="hidden"
-              onChange={async (e) => {
+              onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (!f) return;
-                const url = await uploadFile(f, "image");
-                if (url) setHero((h) => ({ ...h, hero_media_url: url, hero_media_type: "image" }));
+                setCoverCropSrc(URL.createObjectURL(f));
                 e.target.value = "";
               }}
             />
@@ -350,6 +355,20 @@ export function SellerAppearanceCard() {
           </a>
         )}
       </div>
+      <ImageCropDialog
+        key={coverCropSrc || "no-cover"}
+        open={!!coverCropSrc}
+        imageSrc={coverCropSrc}
+        title="Обложка витрины"
+        aspect={2}
+        onCancel={() => setCoverCropSrc(null)}
+        onCropped={(blob) => {
+          setCoverCropSrc(null);
+          void uploadFile(new File([blob], "cover.jpg", { type: "image/jpeg" }), "image").then((url) => {
+            if (url) setHero((h) => ({ ...h, hero_media_url: url, hero_media_type: "image" }));
+          });
+        }}
+      />
     </div>
   );
 }

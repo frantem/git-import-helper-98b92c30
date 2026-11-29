@@ -25,7 +25,7 @@ interface SellerHeroProps {
   contactHref?: string | null;
   /** Ник в Instagram из контактов продавца. */
   instagram?: string | null;
-  /** Витрина одежды: высокий кадр 4:5 и кнопка «Смотреть каталог». */
+  /** Витрина одежды: кнопка «Смотреть каталог» и типографика. */
   isApparel?: boolean;
 }
 
@@ -59,22 +59,19 @@ export const SellerHero = memo(function SellerHero({
   return (
     <section className="mx-auto w-full max-w-3xl px-3 pt-2 sm:max-w-6xl">
       {/* Обложка: аватар, имя и рейтинг лежат прямо на фото */}
-      <div className="relative overflow-hidden rounded-3xl bg-[hsl(var(--seller-deep))]">
+      <div className="relative aspect-[2/1] overflow-hidden rounded-3xl bg-[hsl(var(--seller-deep))]">
         {coverUrl ? (
           <img
             src={cdnImage(coverUrl, "banner")}
             alt=""
-            className={cn(
-              "w-full object-cover",
-              isApparel ? "h-[56vh] max-h-[460px] min-h-[300px]" : "h-[190px] sm:h-56",
-            )}
+            className="absolute inset-0 h-full w-full object-cover"
             loading="eager"
             decoding="async"
           />
         ) : (
           <div
             aria-hidden="true"
-            className="seller-hero-blobs h-[190px] w-full bg-[radial-gradient(circle_at_20%_20%,hsl(var(--seller-accent))_0%,transparent_55%),radial-gradient(circle_at_80%_60%,hsl(var(--seller-accent))_0%,transparent_50%)] opacity-70 sm:h-56"
+            className="seller-hero-blobs absolute inset-0 bg-[hsl(var(--seller-deep))]"
           />
         )}
 

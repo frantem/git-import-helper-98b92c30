@@ -272,9 +272,9 @@ export function SellerOnboarding() {
     }
   };
 
-  // Пропорции совпадают с шапкой витрины (SellerHero): одежда — почти квадрат, еда — широкая полоса.
-  const heroAspect = storeType === "apparel" ? 1 : 2;
-  const heroAspectClass = storeType === "apparel" ? "aspect-square" : "aspect-[2/1]";
+  // Один горизонтальный формат для обрезки, предпросмотра и обложки витрины.
+  const heroAspect = 2;
+  const heroAspectClass = "aspect-[2/1]";
 
   const createStore = async () => {
     if (creatingRef.current || uploadingHero || uploadingPhoto || uploadingLogo || photoQueue.length) return;
