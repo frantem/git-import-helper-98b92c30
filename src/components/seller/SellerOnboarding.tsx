@@ -171,12 +171,16 @@ export function SellerOnboarding() {
         return;
       }
 
-      const { error: sessionError } = await supabase.auth.setSession({
-        access_token: response.access_token,
-        refresh_token: response.refresh_token,
-      });
+      const sessionResult = await Promise.race([
+        supabase.auth.setSession({
+          access_token: response.access_token,
+          refresh_token: response.refresh_token,
+        }),
+        new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 15000)),
+      ]);
+      const sessionError = sessionResult === null ? new Error("timeout") : sessionResult.error;
       if (sessionError) {
-        setError("Не удалось войти. Попробуйте ещё раз.");
+        setError("Не удалось войти. Обновите страницу — аккаунт уже создан, вы сразу перейдёте к названию магазина.");
         return;
       }
 
@@ -450,12 +454,18 @@ export function SellerOnboarding() {
                   inputMode="numeric"
                   autoComplete={index === 0 ? "one-time-code" : "off"}
                   maxLength={1}
+                  disabled={loading}
                   aria-label={`Цифра ${index + 1}`}
                   className="h-16 w-14 rounded-xl border border-[#E7E2D8] bg-white text-center text-[26px] font-bold text-[#1A1A1A] outline-none focus:border-[#E5453D]"
                 />
               ))}
             </div>
 
+            {loading && (
+              <p className="flex items-center justify-center gap-2 text-[14px] text-[#6B655C]" role="status">
+                <Loader2 className="h-4 w-4 animate-spin" /> Проверяем код…
+              </p>
+            )}
             {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-600">{error}</p>}
 
             <div className="flex items-center justify-between text-[13px] text-[#6B655C]">

@@ -36,32 +36,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Set up auth state listener BEFORE checking session
+    // Never await Supabase calls inside onAuthStateChange: it deadlocks setSession/signIn.
+    const loadRole = async (userId: string) => {
+      try {
+        const { data: roles } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", userId);
+        setRole(roles && roles.length > 0 ? getPriorityRole(roles) : "buyer");
+      } catch (e) {
+        console.error("Error fetching user roles:", e);
+        setRole("buyer");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
-        
         if (session?.user) {
-          try {
-            const { data: roles, error } = await supabase
-              .from("user_roles")
-              .select("role")
-              .eq("user_id", session.user.id);
-            
-            console.log("Fetched roles:", roles, "Error:", error);
-            
-            if (roles && roles.length > 0) {
-              setRole(getPriorityRole(roles));
-            } else {
-              // Default to buyer if no role found
-              setRole("buyer");
-            }
-          } catch (e) {
-            console.error("Error fetching user roles:", e);
-            setRole("buyer");
-          } finally {
-            setIsLoading(false);
-          }
+          const userId = session.user.id;
+          if (event === "SIGNED_IN") setIsLoading(true);
+          setTimeout(() => void loadRole(userId), 0);
         } else {
           setRole(null);
           setIsLoading(false);
