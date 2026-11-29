@@ -22,10 +22,10 @@ serve(async (req: Request) => {
   }
 
   try {
-    const { name, phone, store_type, slug } = await req.json();
+    const { name, phone, email, store_type, slug } = await req.json();
 
-    if (!name || !phone || !slug) {
-      return new Response(JSON.stringify({ error: "name, phone and slug are required" }), {
+    if (!name || !slug || (!phone && !email)) {
+      return new Response(JSON.stringify({ error: "name, slug and phone or email are required" }), {
         status: 400,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
@@ -41,13 +41,15 @@ serve(async (req: Request) => {
 
     const storeLabel = store_type === "food" ? "Еда и сладости" : "Одежда и крафт";
     const safeName = escapeHtml(String(name));
-    const safePhone = escapeHtml(String(phone));
+    const safePhone = escapeHtml(String(phone || "—"));
+    const safeEmail = escapeHtml(String(email || "—"));
     const safeSlug = escapeHtml(String(slug));
     const registeredAt = new Date().toLocaleString("ru-RU", { timeZone: "Europe/Minsk" });
 
     const html = `
       <h2>🎉 На Locus зарегистрировался новый продавец!</h2>
       <p><strong>Название магазина:</strong> ${safeName}</p>
+      <p><strong>Email:</strong> ${safeEmail}</p>
       <p><strong>Телефон:</strong> ${safePhone}</p>
       <p><strong>Тип витрины:</strong> ${storeLabel}</p>
       <p><strong>Ссылка на витрину:</strong> <a href="https://locusfood.by/seller/${safeSlug}">locusfood.by/seller/${safeSlug}</a></p>
