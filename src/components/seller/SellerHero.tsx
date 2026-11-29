@@ -25,7 +25,7 @@ interface SellerHeroProps {
   contactHref?: string | null;
   /** Ник в Instagram из контактов продавца. */
   instagram?: string | null;
-  /** Витрина одежды: кнопка «Смотреть каталог» и типографика. */
+  /** Витрина одежды: крупная типографика названия. */
   isApparel?: boolean;
 }
 
@@ -50,7 +50,8 @@ export const SellerHero = memo(function SellerHero({
   isApparel = false,
 }: SellerHeroProps) {
   const cleanLocation = locationLabel?.replace(/^📍\s*/, "").trim();
-  const displayName = cleanSellerName(name);
+  const cleanName = cleanSellerName(name);
+  const displayName = cleanName ? cleanName.charAt(0).toUpperCase() + cleanName.slice(1) : cleanName;
   const instagramHandle = instagram?.trim().replace(/^@/, "").replace(/\/$/, "") || null;
   const showRating = !!rating && rating > 0;
   const acceptsOrders = productsCount > 0;
@@ -186,16 +187,6 @@ export const SellerHero = memo(function SellerHero({
         </div>
       </div>
 
-      {isApparel && (
-        <div className="mt-2.5 flex justify-center">
-          <a
-            href="#seller-catalog"
-            className="inline-flex h-11 items-center justify-center rounded-[var(--seller-radius-btn,9999px)] bg-[hsl(var(--seller-accent))] px-7 text-[13px] font-semibold text-[hsl(var(--seller-accent-foreground))] transition-opacity hover:opacity-90"
-          >
-            Смотреть каталог
-          </a>
-        </div>
-      )}
     </section>
   );
 });

@@ -3,6 +3,7 @@ import { Minus, Plus, ShoppingCart, Heart, Package, Truck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Product } from "@/data/products";
 import { useCart } from "@/contexts/CartContext";
+import { parseApparelSizes } from "@/lib/apparelSizes";
 import { cn } from "@/lib/utils";
 import { isFoodProduct } from "@/lib/storefrontKind";
 import { formatPrice, calculateOldPrice } from "@/lib/priceUtils";
@@ -33,7 +34,7 @@ interface SellerProductCardProps {
   priority?: boolean;
   /** Открыть карточку товара шторкой, не уходя с витрины. */
   onOpen?: () => void;
-  /** Витрина одежды/крафта: вертикальное фото 3:4 вместо квадрата. */
+  /** Витрина одежды/крафта: выбор размера. Фото всегда квадратное 1:1. */
   isApparel?: boolean;
 }
 
@@ -87,6 +88,12 @@ export const SellerProductCard = memo(function SellerProductCard({
       return;
     }
 
+    // Размеры записаны текстом («S M L») — выбрать их можно только на странице товара
+    if (isApparel && sizes.length === 0 && parseApparelSizes(product.unit).length > 0) {
+      if (onOpen) onOpen();
+      else navigate(`/product/${product.slug || product.id}`);
+      return;
+    }
     if (isApparel && sizes.length > 0 && !sizeId) {
       toast.message("Выберите размер");
       return;
@@ -180,7 +187,7 @@ export const SellerProductCard = memo(function SellerProductCard({
         <div
           className={cn(
             "overflow-hidden rounded-t-[var(--seller-radius-card,0.75rem)] bg-secondary",
-            isApparel ? "aspect-[3/4]" : "aspect-square",
+            "aspect-square",
           )}
         >
           <OptimizedImage
@@ -243,8 +250,8 @@ export const SellerProductCard = memo(function SellerProductCard({
                 className={cn(
                   "min-w-8 rounded-md border px-2 py-1 text-[11.5px] font-medium transition-colors",
                   sizeId === variant.id
-                    ? "border-neutral-900 bg-neutral-900 text-white"
-                    : "border-neutral-300 bg-white text-neutral-800 hover:border-neutral-900",
+                    ? "border-[hsl(var(--seller-accent))] bg-[hsl(var(--seller-accent))] text-[hsl(var(--seller-accent-foreground))]"
+                    : "border-border bg-card text-foreground hover:border-[hsl(var(--seller-accent))]",
                 )}
               >
                 {variant.label}

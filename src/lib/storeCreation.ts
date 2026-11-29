@@ -8,11 +8,16 @@ export function generationMinimumWait(hasScreenshot: boolean) {
   return hasScreenshot ? 60_000 : 30_000;
 }
 
+export function capitalizeTitle(title: string) {
+  const t = title.trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+}
+
 export function starterProduct(farmerId: string, photo: { id: string; url: string; title: string }, index: number, storeType: string) {
   return {
     id: photo.id,
     farmer_id: farmerId,
-    title: photo.title.trim().slice(0, 100) || `Товар ${index + 1}`,
+    title: capitalizeTitle(photo.title.slice(0, 100)) || `Товар ${index + 1}`,
     image_url: photo.url,
     ...starterDefaults(storeType),
     is_active: true,

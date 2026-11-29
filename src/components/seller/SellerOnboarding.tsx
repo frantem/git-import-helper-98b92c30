@@ -10,6 +10,7 @@ import { trackMetaEvent } from "@/lib/metaPixel";
 import { compressImage } from "@/lib/imageUtils";
 import { ensureReadableBrand } from "@/lib/sellerDesign";
 import { extractImageColors, pickBrandColor } from "@/lib/imageColors";
+import { parseVisionAnswer, SCREENSHOT_VISION_PROMPT, screenshotToDataUrl } from "@/lib/screenshotVision";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { generationMinimumWait, MAX_STARTER_PHOTOS, starterProduct, storefrontWelcomePath } from "@/lib/storeCreation";
 
@@ -94,6 +95,7 @@ export function SellerOnboarding() {
   const [businessDescription, setBusinessDescription] = useState("");
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [screenshotColors, setScreenshotColors] = useState<string[]>([]);
+  const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
   const [createdSlug, setCreatedSlug] = useState("");
   const [productPhotos, setProductPhotos] = useState<Array<{ id: string; url: string; title: string }>>([]);
   const [heroUrl, setHeroUrl] = useState<string | null>(null);
@@ -409,12 +411,32 @@ export function SellerOnboarding() {
     }, 500);
     let ok = false;
     try {
+      // Нейросеть смотрит скриншот Instagram; при сбое остаются цвета, посчитанные в браузере
+      let visionColors: string[] = [];
+      let visionStyle = "";
+      if (screenshotFile) {
+        try {
+          const image = await screenshotToDataUrl(screenshotFile);
+          if (image) {
+            const { data: vision } = await supabase.functions.invoke("vision-deepseek", {
+              body: { image, prompt: SCREENSHOT_VISION_PROMPT },
+            });
+            const parsedVision = parseVisionAnswer((vision as { text?: string } | null)?.text);
+            visionColors = parsedVision.colors;
+            visionStyle = parsedVision.style;
+          }
+        } catch {
+          /* продолжаем без распознавания */
+        }
+      }
       const { data, error: fnError } = await supabase.functions.invoke("generate-store-style", {
         body: {
           name: storeName.trim(),
           description: businessDescription.trim(),
           store_type: storeType,
-          colors: [...logoColors, ...screenshotColors].slice(0, 12),
+          colors: [...visionColors, ...logoColors, ...screenshotColors].slice(0, 12),
+          vision_colors: visionColors,
+          vision_style: visionStyle,
           has_screenshot: !!screenshotPreview,
           products: productPhotos.map((photo) => ({ id: photo.id, title: photo.title.trim().slice(0, 100) })),
         },
@@ -736,7 +758,8 @@ export function SellerOnboarding() {
                     if (file) {
                       if (screenshotPreview) URL.revokeObjectURL(screenshotPreview);
                       setScreenshotPreview(URL.createObjectURL(file));
-                      void extractImageColors(file, 8).then(setScreenshotColors);
+                      setScreenshotFile(file);
+                      void extractImageColors(file, 8, { screenshot: true }).then(setScreenshotColors);
                     }
                     event.target.value = "";
                   }}

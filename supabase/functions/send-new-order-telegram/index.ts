@@ -110,7 +110,13 @@ Deno.serve(async (req) => {
       const variant = it.variant_label ? `(${it.variant_label})` : "";
       const qtySuffix = it.quantity > 1 ? ` × ${it.quantity}` : "";
       const total = it.unit_price * it.quantity;
-      return `- ${title}${variant ? " " + variant : ""}${qtySuffix} = ${formatBYN(total)}`;
+      const fields = Array.isArray(it.custom_fields?.fields)
+        ? it.custom_fields.fields
+            .filter((f: any) => f?.label && f?.value)
+            .map((f: any) => `\n    ${String(f.label)}: ${String(f.value)}`)
+            .join("")
+        : "";
+      return `- ${title}${variant ? " " + variant : ""}${qtySuffix} = ${formatBYN(total)}${fields}`;
     };
 
     const paymentLine =

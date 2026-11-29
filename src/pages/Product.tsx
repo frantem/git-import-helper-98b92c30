@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { parseApparelSizes } from "@/lib/apparelSizes";
 import { sellerThemeStyle } from "@/lib/sellerTheme";
 import { sellerDesignStyle } from "@/lib/sellerDesign";
 import { formatPrice, calculateOldPrice } from "@/lib/priceUtils";
@@ -119,6 +120,12 @@ export default function Product() {
     }
   }, [variants, selectedVariantId]);
   const selectedVariant = useMemo(() => variants.find(v => v.id === selectedVariantId) || null, [variants, selectedVariantId]);
+  // Одежда без отдельных вариантов: размеры берутся из поля «единица» (например «S M L»)
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const apparelSizes = useMemo(
+    () => (isApparel && variants.length === 0 ? parseApparelSizes(dbProduct?.unit) : []),
+    [isApparel, variants.length, dbProduct?.unit],
+  );
 
   const fetchReviews = useCallback(async () => {
     const productId = dbProduct?.id;
@@ -355,7 +362,11 @@ export default function Product() {
     price: selectedVariant.price,
     unit: selectedVariant.unit
   } : undefined, [selectedVariant]);
-  const cartCustomFields = useMemo(() => customFields.length > 0 ? buildCustomFieldsData() : undefined, [customFields, customFieldValues]);
+  const cartCustomFields = useMemo(() => {
+    const fields = customFields.length > 0 ? buildCustomFieldsData() : [];
+    if (selectedSize) fields.unshift({ fieldId: "size", label: "Размер", value: selectedSize, fieldType: "text" });
+    return fields.length > 0 ? fields : undefined;
+  }, [customFields, customFieldValues, selectedSize]);
   const cartAddons = useMemo(() => addons.length > 0 ? buildAddonsData() : undefined, [addons, selectedCheckboxAddons, selectedRadioAddon]);
   const sellerName = dbProduct?.farmers?.name ?? product?.seller ?? null;
   const sellerHref = sellerSlug
@@ -408,7 +419,7 @@ export default function Product() {
   const displayReviewCount = reviews.length > 0 ? reviews.length : product.reviews || 0;
 
   const handleBuyNow = () => {
-    if (isApparel && variants.length > 0 && !selectedVariantId) {
+    if ((isApparel && variants.length > 0 && !selectedVariantId) || (apparelSizes.length > 0 && !selectedSize)) {
       toast.error("Выберите размер");
       return;
     }
@@ -424,6 +435,10 @@ export default function Product() {
     navigate("/checkout");
   };
   const handleAddToCart = () => {
+    if (apparelSizes.length > 0 && !selectedSize) {
+      toast.error("Выберите размер");
+      return;
+    }
     if (!allCustomFieldsFilled) {
       toast.error("Заполните все обязательные поля");
       return;
@@ -435,6 +450,10 @@ export default function Product() {
   };
   const handleIncrement = () => {
     if (!product) return;
+    if (apparelSizes.length > 0 && !selectedSize) {
+      toast.error("Выберите размер");
+      return;
+    }
     if (currentQuantity > 0) {
       updateQuantity(currentItemKey!, currentQuantity + 1);
     } else {
@@ -602,7 +621,6 @@ export default function Product() {
 
     const productThemeStyle = dbProduct?.farmers ? { ...sellerThemeStyle(dbProduct.farmers.theme ?? null), ...sellerDesignStyle(dbProduct.farmers.design) } : undefined;
   const displayName = product.name ? product.name.charAt(0).toUpperCase() + product.name.slice(1) : product.name;
-  const apparelSizeHints = isApparel && variants.length === 0 && displayUnit ? String(displayUnit).split(/[\s,/]+/).filter(Boolean) : [];
 
   return <div className="min-h-screen bg-[hsl(var(--seller-bg))]" style={productThemeStyle}>
       <SEO
@@ -646,7 +664,7 @@ export default function Product() {
                       <button
                         type="button"
                         onClick={() => setLightboxIndex(index)}
-                        className={cn("relative w-full overflow-hidden rounded-b-[28px] bg-card cursor-zoom-in lg:rounded-2xl", isApparel ? "aspect-[3/4]" : "aspect-square")}
+                        className={cn("relative w-full overflow-hidden rounded-b-[28px] bg-card cursor-zoom-in lg:rounded-2xl", "aspect-square")}
                         aria-label="Открыть фото"
                       >
                         <OptimizedImage src={img} alt={`${product.name} - фото ${index + 1}`} preset="detail" className="h-full w-full" loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} />
@@ -658,7 +676,7 @@ export default function Product() {
               </Carousel> : <button
                 type="button"
                 onClick={() => setLightboxIndex(0)}
-                className={cn("relative w-full overflow-hidden rounded-b-[28px] bg-card cursor-zoom-in lg:rounded-2xl", isApparel ? "aspect-[3/4]" : "aspect-square")}
+                className={cn("relative w-full overflow-hidden rounded-b-[28px] bg-card cursor-zoom-in lg:rounded-2xl", "aspect-square")}
                 aria-label="Открыть фото"
               >
                 <OptimizedImage src={product.image} alt={product.name} preset="detail" className="h-full w-full" loading="eager" fetchPriority="high" />
@@ -721,7 +739,7 @@ export default function Product() {
 
             {/* Price details (unit + old price) */}
             <div className="mt-1 flex items-baseline gap-2 text-sm">
-              {apparelSizeHints.length === 0 && <span className="text-muted-foreground">{displayUnit}</span>}
+              {apparelSizes.length === 0 && <span className="text-muted-foreground">{displayUnit}</span>}
               {oldPriceFormatted && <span className="flex items-center gap-1.5">
                   <span className="text-muted-foreground line-through">
                     {oldPriceFormatted.formatted}<BynSymbol />
@@ -734,17 +752,30 @@ export default function Product() {
                 </span>}
             </div>
 
-            {apparelSizeHints.length > 0 && (
+            {apparelSizes.length > 0 && (
               <div className="mt-4">
-                <p className="mb-2 text-sm font-semibold text-foreground">Размеры в наличии:</p>
+                <p className="mb-2 text-sm font-semibold text-foreground">Выберите размер:</p>
                 <div className="flex flex-wrap gap-2">
-                  {apparelSizeHints.map((size) => (
-                    <span key={size} className="min-w-[52px] rounded-xl border-2 border-border bg-card px-3 py-2 text-center text-sm font-semibold text-foreground">
-                      {size}
-                    </span>
-                  ))}
+                  {apparelSizes.map((size) => {
+                    const active = selectedSize === size;
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSelectedSize(size)}
+                        className={cn(
+                          "min-w-[52px] rounded-[var(--seller-radius-btn,0.75rem)] border-2 px-3 py-2 text-center text-sm font-semibold transition-colors",
+                          active
+                            ? "border-[hsl(var(--seller-accent))] bg-[hsl(var(--seller-accent))] text-[hsl(var(--seller-accent-foreground))]"
+                            : "border-border bg-card text-foreground hover:border-[hsl(var(--seller-accent))]",
+                        )}
+                      >
+                        {size}
+                      </button>
+                    );
+                  })}
                 </div>
-                <p className="mt-1.5 text-xs text-muted-foreground">Нужный размер укажите в комментарии к заказу</p>
               </div>
             )}
 
