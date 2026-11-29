@@ -45,15 +45,6 @@ function readable(hex: string) {
   }
   return "#1A1A1A";
 }
-// Насыщенность по HSL: ниже 0.18 — белый/серый/чёрный, кнопкам такой цвет не даём
-function saturation(hex: string) {
-  const [r, g, b] = rgb(hex).map((v) => v / 255);
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  if (max === min) return 0;
-  const l = (max + min) / 2, d = max - min;
-  return l > 0.5 ? d / (2 - max - min) : d / (max + min);
-}
-const isNeutral = (hex: string) => saturation(hex) < 0.18;
 const capitalize = (v: string) => (v ? v.charAt(0).toUpperCase() + v.slice(1) : v);
 const oneOf = <T extends string>(v: unknown, list: readonly T[], fb: T): T =>
   typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : fb;

@@ -904,14 +904,14 @@ export default function Product() {
                   Этот товар больше недоступен для заказа
                 </p>
               </div> : (
-                <div className="sticky bottom-3 z-30 mt-4 flex items-center gap-2 rounded-2xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur">
+                <div className={cn("sticky bottom-3 z-30 mt-4 flex items-center gap-2", isApparel ? "bg-[hsl(var(--seller-bg))] py-3" : "rounded-2xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur")}>
                   <div className="min-w-0 pl-1">
                     <p className="text-[15px] font-semibold leading-none text-foreground">
                       {currentPrice.formatted}<BynSymbol />
                     </p>
                     <p className="mt-1 truncate text-[11px] text-muted-foreground">
                       {isApparel
-                        ? selectedVariant
+                        ? selectedSize ? `Размер ${selectedSize}` : selectedVariant
                           ? `Размер ${selectedVariant.label}`
                           : variants.length > 0 ? "Выберите размер" : ""
                         : displayUnit}
@@ -920,7 +920,7 @@ export default function Product() {
                   <Button
                     variant="buy"
                     size="lg"
-                    className="ml-auto flex-1 rounded-[var(--seller-radius-btn,0.75rem)] bg-[hsl(var(--seller-accent))] text-[hsl(var(--seller-accent-foreground))] hover:bg-[hsl(var(--seller-accent))] hover:opacity-90"
+                    className="ml-auto flex-1 rounded-[var(--seller-radius-btn,0.75rem)] bg-[hsl(var(--seller-deep))] text-[hsl(var(--seller-deep-foreground))] hover:bg-[hsl(var(--seller-deep))] hover:opacity-90"
                     onClick={handleBuyNow}
                   >
                     Купить сейчас

@@ -14,3 +14,7 @@ it("чёрный и белый из ответа vision сохраняются �
   deepStrictEqual(r.colors, ["#C2185B", "#FFFFFF", "#7A8F3C", "#8E8E8E"]);
   strictEqual(r.style, "Нежный романтичный");
 });
+it("роли цветов из ответа vision доходят до генератора", () => {
+  const r = parseVisionAnswer('{"colors":["#000000","#FFFFFF"],"style":"Монохром","palette":{"mode":"monochrome","brand":"#000000","accent":"#000000","background":"white"}}');
+  deepStrictEqual(r.palette, { mode: "monochrome", brand: "#000000", accent: "#000000", background: "white" });
+});
