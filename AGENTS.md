@@ -64,4 +64,4 @@ pull request'ы. Поэтому ветки и PR не нужны: **коммит
 
 Lovable синхронизирован с этим репозиторием: коммиты в `main` подтягиваются в проект Lovable,
 где владелец проверяет изменения до деплоя.
-- Never await Supabase calls inside onAuthStateChange; defer role loading with setTimeout — awaiting there deadlocks setSession and freezes OTP sign-in.
+- No await of Supabase calls in onAuthStateChange (defer via setTimeout): it deadlocks setSession.
