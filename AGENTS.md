@@ -65,3 +65,8 @@ pull request'ы. Поэтому ветки и PR не нужны: **коммит
 Lovable синхронизирован с этим репозиторием: коммиты в `main` подтягиваются в проект Lovable,
 где владелец проверяет изменения до деплоя.
 - No await of Supabase calls in onAuthStateChange (defer via setTimeout): it deadlocks setSession.
+
+## Оформление витрин (design)
+- Storefront styling lives in `farmers.design` as enum keys normalized by `src/lib/sellerDesign.ts`; AI and sellers may only pick listed values so cart/checkout markup never changes per store.
+- `generate-store-style` (DeepSeek, text-only) receives colors extracted client-side from logo/screenshot; screenshots are never uploaded, which removes storage and privacy risk.
+- The onboarding "site is being created" screen waits at least 30 s (60 s with a screenshot) by product decision.

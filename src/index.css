@@ -169,6 +169,13 @@
   }
 }
 /* Цветовые темы личной страницы продавца (готовые пресеты, без свободного выбора) */
+[data-seller-header="solid"] .seller-hero-blobs {
+  background: hsl(var(--seller-deep));
+}
+[data-seller-header="accent"] .seller-hero-blobs {
+  background: linear-gradient(135deg, hsl(var(--seller-deep)), hsl(var(--seller-accent)));
+  opacity: 1;
+}
 .seller-theme-forest {
   --seller-bg: 44 60% 95%;
   --seller-deep: 149 35% 21%;

@@ -172,14 +172,14 @@ export const SellerProductCard = memo(function SellerProductCard({
         }
       }}
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-xl bg-card shadow-sm transition-shadow hover:shadow-md",
+        "group relative flex flex-col overflow-hidden rounded-[var(--seller-radius-card,0.75rem)] bg-card shadow-sm transition-shadow hover:shadow-md",
         className,
       )}
     >
       <div className="relative">
         <div
           className={cn(
-            "overflow-hidden rounded-t-xl bg-secondary",
+            "overflow-hidden rounded-t-[var(--seller-radius-card,0.75rem)] bg-secondary",
             isApparel ? "aspect-[3/4]" : "aspect-square",
           )}
         >
@@ -223,7 +223,7 @@ export const SellerProductCard = memo(function SellerProductCard({
       </div>
 
       <div className="flex flex-1 flex-col p-3">
-        <h3 className="mt-2 line-clamp-2 text-[14px] font-semibold leading-[1.25] text-foreground">
+        <h3 className="mt-2 line-clamp-2 text-[14px] font-semibold leading-[1.25] text-foreground [font-family:var(--seller-font-heading,inherit)]">
           {product.name}
         </h3>
 
@@ -291,7 +291,7 @@ export const SellerProductCard = memo(function SellerProductCard({
             onClick={handleAddToCart}
             disabled={isOutOfStock}
             className={cn(
-              "mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[hsl(var(--seller-deep))] text-[13px] font-semibold text-[hsl(var(--seller-deep-foreground))] transition-transform duration-150 active:scale-[0.97]",
+              "mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-[var(--seller-radius-btn,0.5rem)] bg-[hsl(var(--seller-deep))] text-[13px] font-semibold text-[hsl(var(--seller-deep-foreground))] transition-transform duration-150 active:scale-[0.97]",
               justAdded && "scale-[0.96]",
               isOutOfStock && "pointer-events-none bg-muted text-muted-foreground",
             )}
@@ -300,7 +300,7 @@ export const SellerProductCard = memo(function SellerProductCard({
             {isOutOfStock ? "Нет в наличии" : "В корзину"}
           </button>
         ) : (
-          <div className="cart-pop mt-2 flex h-9 items-center justify-between rounded-lg border border-[hsl(var(--seller-deep))]/15 bg-[hsl(var(--seller-deep))]/[0.06] px-1">
+          <div className="cart-pop mt-2 flex h-9 items-center justify-between rounded-[var(--seller-radius-btn,0.5rem)] border border-[hsl(var(--seller-deep))]/15 bg-[hsl(var(--seller-deep))]/[0.06] px-1">
             <button
               onClick={handleDecrease}
               aria-label="Убрать одну штуку"

@@ -1,15 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Check, Loader2, Sparkles, Upload } from "lucide-react";
+import { ArrowLeft, Check, ImageIcon, Loader2, Sparkles, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/metaPixel";
 import { compressImage } from "@/lib/imageUtils";
-import { BRAND_PRESETS, isHexColor } from "@/lib/sellerTheme";
+import { ensureReadableBrand } from "@/lib/sellerDesign";
+import { extractImageColors, pickBrandColor } from "@/lib/imageColors";
 
-type Step = "details" | "code" | "store" | "branding";
+type Step = "details" | "code" | "store" | "generating";
+
+const GENERATION_STAGES = [
+  "Изучаем ваш бренд…",
+  "Подбираем цвета…",
+  "Настраиваем шрифты…",
+  "Рисуем кнопки и карточки…",
+  "Пишем текст о вас…",
+  "Готовим витрину…",
+];
+/** Минимальное время экрана создания: 30 с, со скриншотом — 60 с. */
+const MIN_WAIT_MS = 30_000;
+const MIN_WAIT_SCREENSHOT_MS = 60_000;
 type StoreType = "food" | "apparel";
 
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -71,14 +85,20 @@ export function SellerOnboarding() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
+
   const [code, setCode] = useState(["", "", "", ""]);
   const [storeName, setStoreName] = useState("");
   const [storeType, setStoreType] = useState<StoreType>("food");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [brandColor, setBrandColor] = useState("#2F5D45");
-  const [uniqueFact, setUniqueFact] = useState("");
+  const [logoColors, setLogoColors] = useState<string[]>([]);
+  const [businessDescription, setBusinessDescription] = useState("");
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
+  const [screenshotColors, setScreenshotColors] = useState<string[]>([]);
+  const [createdSlug, setCreatedSlug] = useState("");
+  const [generationFailed, setGenerationFailed] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [stageIndex, setStageIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
@@ -268,50 +288,41 @@ export function SellerOnboarding() {
         return;
       }
       const result = data as unknown as { id?: string; slug?: string; created?: boolean };
-      const phoneDigits = contactPhone.replace(/\D/g, "").slice(0, 9);
-      const formattedPhone = phoneDigits.length === 9 ? formatPhone(phoneDigits) : "";
+      if (!result?.created) {
+        window.location.assign("/seller");
+        return;
+      }
+      const palette = [...logoColors, ...screenshotColors];
+      const fallbackBrand = ensureReadableBrand(pickBrandColor(palette) || "#2F5D45");
 
-      // Каркас бренда: логотип, акцентный цвет, позиционирование и контактный телефон.
-      if (result?.id && result.created) {
+      // Базовый бренд сохраняем сразу: даже если нейросеть не ответит, витрина в цветах логотипа.
+      if (result.id) {
         const { error: updateError } = await supabase
           .from("farmers")
           .update({
             photo_url: logoUrl || null,
-            theme: brandColor || "#2F5D45",
-            unique_fact: uniqueFact.trim() || null,
-            ...(formattedPhone ? { contacts: { phone: formattedPhone } } : {}),
+            theme: fallbackBrand,
+            description: businessDescription.trim() || null,
           })
           .eq("id", result.id);
         if (updateError) console.error("Failed to save storefront brand:", updateError);
-
-        // Контактный телефон также сохраняем в профиль пользователя.
-        if (formattedPhone) {
-          const { data: authData } = await supabase.auth.getUser();
-          if (authData.user) {
-            await supabase
-              .from("profiles")
-              .update({ phone: `+375${phoneDigits}` })
-              .eq("user_id", authData.user.id);
-          }
-        }
       }
 
       trackMetaEvent("StartTrial", { store_type: storeType });
+      void supabase.functions.invoke("send-seller-application-notification", {
+        body: {
+          name: storeName.trim(),
+          phone: "",
+          email: email.trim().toLowerCase(),
+          store_type: storeType,
+          slug: result.slug || slug,
+        },
+      });
 
-      // Письмо администратору о новом магазине — не блокирует переход в кабинет
-      if (result?.created) {
-        void supabase.functions.invoke("send-seller-application-notification", {
-          body: {
-            name: storeName.trim(),
-            phone: formattedPhone,
-            email: email.trim().toLowerCase(),
-            store_type: storeType,
-            slug: result?.slug || slug,
-          },
-        });
-      }
+      setCreatedSlug(result.slug || slug);
+      setStep("generating");
+      void runGeneration(result.slug || slug);
 
-      window.location.assign(result?.created ? "/seller?welcome=1" : "/seller");
     } catch {
       setError("Ошибка сети. Попробуйте ещё раз.");
     } finally {
@@ -319,9 +330,47 @@ export function SellerOnboarding() {
     }
   };
 
+  /** Нейросеть подбирает стиль; экран ожидания держим не меньше 30/60 секунд. */
+  const runGeneration = async (slugOverride?: string) => {
+    const targetSlug = slugOverride || createdSlug;
+    setGenerationFailed(false);
+    setProgress(0);
+    setStageIndex(0);
+    const minWait = screenshotPreview ? MIN_WAIT_SCREENSHOT_MS : MIN_WAIT_MS;
+    const startedAt = Date.now();
+    const ticker = window.setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      setProgress(Math.min(96, (elapsed / minWait) * 100));
+      setStageIndex(Math.min(GENERATION_STAGES.length - 1, Math.floor((elapsed / minWait) * GENERATION_STAGES.length)));
+    }, 500);
+    let ok = false;
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("generate-store-style", {
+        body: {
+          name: storeName.trim(),
+          description: businessDescription.trim(),
+          store_type: storeType,
+          colors: [...logoColors, ...screenshotColors].slice(0, 12),
+          has_screenshot: !!screenshotPreview,
+        },
+      });
+      ok = !fnError && !!data && !(data as { error?: string }).error;
+    } catch {
+      ok = false;
+    }
+    const rest = minWait - (Date.now() - startedAt);
+    if (rest > 0) await new Promise((resolve) => window.setTimeout(resolve, rest));
+    window.clearInterval(ticker);
+    if (!ok) {
+      setGenerationFailed(true);
+      return;
+    }
+    setProgress(100);
+    window.location.assign(`/seller/${targetSlug}?welcome=1`);
+  };
+
   const goBack = () => {
-    if (step === "branding") setStep("store");
-    else if (step === "code") setStep("details");
+    if (step === "code") setStep("details");
     else navigate(-1);
   };
 
@@ -339,6 +388,7 @@ export function SellerOnboarding() {
         <Link to="/" className="font-['Fraunces'] text-[22px] leading-none tracking-[-0.03em] text-[#1A1A1A]">
           Locus<span className="text-[#E5453D]">.</span>
         </Link>
+        {(step === "details" || step === "code") && (
         <button
           type="button"
           onClick={goBack}
@@ -347,17 +397,18 @@ export function SellerOnboarding() {
           <ArrowLeft className="h-4 w-4" />
           {backLabel}
         </button>
+        )}
       </header>
 
       <main className="mx-auto w-full max-w-md flex-1 px-4 pb-10">
         {/* Прогресс */}
         <div className="mb-6 flex items-center gap-1.5">
-          {["details", "code", "store", "branding"].map((item, index) => (
+          {["details", "code", "store", "generating"].map((item, index) => (
             <span
               key={item}
               className={cn(
                 "h-1 flex-1 rounded-full transition-colors",
-                index <= ["details", "code", "store", "branding"].indexOf(step) ? "bg-[#E5453D]" : "bg-[#E7E2D8]",
+                index <= ["details", "code", "store", "generating"].indexOf(step) ? "bg-[#E5453D]" : "bg-[#E7E2D8]",
               )}
             />
           ))}
@@ -488,19 +539,57 @@ export function SellerOnboarding() {
           <div className="space-y-4">
             <div>
               <h1 className="font-['Fraunces'] text-[28px] leading-[1.1] tracking-[-0.02em] text-[#1A1A1A]">
-                Почти готово
+                Создаём ваш сайт
               </h1>
               <p className="mt-2 text-[14px] leading-snug text-[#6B655C]">
-                Осталось назвать витрину и выбрать, что вы продаёте.
+                Расскажите о бизнесе — нейросеть подберёт цвета, шрифты и стиль под ваш бренд.
               </p>
             </div>
 
+            {/* Логотип */}
+            <div>
+              <span className="mb-1.5 block text-[12px] font-medium text-[#6B655C]">Логотип или аватар</span>
+              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[#E7E2D8] bg-white/60 p-3">
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F1EDE4]">
+                  {logoUrl ? (
+                    <img src={logoUrl} alt="Логотип" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-[24px] font-bold text-[#6B655C]">
+                      {storeName.trim().charAt(0).toUpperCase() || "•"}
+                    </span>
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] font-semibold text-[#1A1A1A]">
+                    {uploadingLogo ? "Загружаем…" : logoUrl ? "Заменить логотип" : "Загрузить логотип"}
+                  </span>
+                  <span className="mt-0.5 block text-[12px] text-[#8A8478]">Без логотипа сайт выйдет проще</span>
+                </span>
+                <Upload className="h-4 w-4 shrink-0 text-[#8A8478]" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={uploadingLogo}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) {
+                      void uploadLogo(file);
+                      void extractImageColors(file).then(setLogoColors);
+                    }
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+            </div>
+
             <label className="block">
-              <span className="mb-1 block text-[12px] font-medium text-[#6B655C]">Название вашей витрины</span>
+              <span className="mb-1 block text-[12px] font-medium text-[#6B655C]">Название бизнеса</span>
               <Input
                 value={storeName}
                 onChange={(event) => setStoreName(event.target.value)}
                 placeholder="Chocoberry"
+                maxLength={60}
                 className="h-12 rounded-xl border-[#E7E2D8] bg-white text-[16px]"
               />
               <span className="mt-1.5 block text-[12px] text-[#8A8478]">
@@ -508,8 +597,23 @@ export function SellerOnboarding() {
               </span>
             </label>
 
+            <label className="block">
+              <span className="mb-1 block text-[12px] font-medium text-[#6B655C]">Описание бизнеса</span>
+              <Textarea
+                value={businessDescription}
+                onChange={(event) => setBusinessDescription(event.target.value)}
+                placeholder={factPlaceholder}
+                maxLength={500}
+                rows={3}
+                className="rounded-xl border-[#E7E2D8] bg-white text-[16px]"
+              />
+              <span className="mt-1.5 block text-[12px] text-[#8A8478]">
+                Что продаёте, для кого и какое настроение у бренда.
+              </span>
+            </label>
+
             <div>
-              <span className="mb-1.5 block text-[12px] font-medium text-[#6B655C]">Что вы продаёте?</span>
+              <span className="mb-1.5 block text-[12px] font-medium text-[#6B655C]">Ниша</span>
               <div className="space-y-2">
                 {STORE_TYPES.map((type) => (
                   <button
@@ -538,46 +642,51 @@ export function SellerOnboarding() {
               </div>
             </div>
 
-            <label className="block">
-              <span className="mb-1 block text-[12px] font-medium text-[#6B655C]">
-                Контактный телефон для покупателей
-              </span>
-              <Input
-                value={formatPhone(contactPhone)}
-                onChange={(event) => {
-                  let digits = event.target.value.replace(/\D/g, "");
-                  if (digits.startsWith("375")) digits = digits.slice(3);
-                  else if (digits.startsWith("80")) digits = digits.slice(2);
-                  setContactPhone(digits.slice(0, 9));
-                }}
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="+375 29 123-45-67"
-                className="h-12 rounded-xl border-[#E7E2D8] bg-white text-[16px] tracking-wide"
-              />
-              <span className="mt-1.5 block text-[12px] text-[#8A8478]">
-                Покупатели увидят его в контактах витрины
-              </span>
-            </label>
+            {/* Скриншот Instagram: анализируется только в браузере, на сервер не загружается */}
+            <div>
+              <span className="mb-1.5 block text-[12px] font-medium text-[#6B655C]">Скриншот профиля Instagram</span>
+              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-[#E7E2D8] bg-white/60 p-3">
+                <span className="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F1EDE4]">
+                  {screenshotPreview ? (
+                    <img src={screenshotPreview} alt="Скриншот профиля" className="h-full w-full object-cover" />
+                  ) : (
+                    <ImageIcon className="h-5 w-5 text-[#8A8478]" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] font-semibold text-[#1A1A1A]">
+                    {screenshotPreview ? "Заменить скриншот" : "Загрузить скриншот"}
+                  </span>
+                  <span className="mt-0.5 block text-[12px] text-[#8A8478]">
+                    По нему подберём стиль. На сайт он не попадёт
+                  </span>
+                </span>
+                <Upload className="h-4 w-4 shrink-0 text-[#8A8478]" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) {
+                      if (screenshotPreview) URL.revokeObjectURL(screenshotPreview);
+                      setScreenshotPreview(URL.createObjectURL(file));
+                      void extractImageColors(file, 8).then(setScreenshotColors);
+                    }
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+            </div>
 
             {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-600">{error}</p>}
 
             <Button
-              onClick={() => {
-                setError(null);
-                if (storeName.trim().length < 2) {
-                  setError("Придумайте название витрины");
-                  return;
-                }
-                if (contactPhone.replace(/\D/g, "").length !== 9) {
-                  setError("Введите контактный телефон в формате +375 29 123-45-67");
-                  return;
-                }
-                setStep("branding");
-              }}
+              onClick={createStore}
+              disabled={loading || uploadingLogo}
               className="h-12 w-full rounded-xl bg-[#E5453D] text-[15px] font-semibold hover:bg-[#D43830]"
             >
-              Далее →
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Создать"}
             </Button>
 
             <p className="flex items-center justify-center gap-1.5 text-center text-[12px] text-[#8A8478]">
@@ -587,127 +696,51 @@ export function SellerOnboarding() {
           </div>
         )}
 
-        {step === "branding" && (
-          <div className="space-y-4">
-            <div>
-              <h1 className="font-['Fraunces'] text-[28px] leading-[1.1] tracking-[-0.02em] text-[#1A1A1A]">
-                Стиль вашего бренда
-              </h1>
-              <p className="mt-2 text-[14px] leading-snug text-[#6B655C]">
-                Логотип, цвет и одна строка о вас — витрина соберётся под ваш бренд.
-              </p>
-            </div>
-
-            {/* Логотип */}
-            <div>
-              <span className="mb-1.5 block text-[12px] font-medium text-[#6B655C]">Логотип или фото</span>
-              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[#E7E2D8] bg-white/60 p-3">
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F1EDE4]">
-                  {logoUrl ? (
-                    <img src={logoUrl} alt="Логотип" className="h-full w-full object-cover" />
-                  ) : (
-                    <span className="flex h-full w-full items-center justify-center text-[24px] font-bold text-[#6B655C]">
-                      {storeName.trim().charAt(0).toUpperCase() || "•"}
-                    </span>
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-semibold text-[#1A1A1A]">
-                    {uploadingLogo ? "Загружаем…" : "Загрузить изображение"}
-                  </span>
-                  <span className="mt-0.5 block text-[12px] text-[#8A8478]">Круглый аватар витрины, JPG или PNG</span>
-                </span>
-                <Upload className="h-4 w-4 shrink-0 text-[#8A8478]" />
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  disabled={uploadingLogo}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) void uploadLogo(file);
-                    event.target.value = "";
-                  }}
-                />
-              </label>
-            </div>
-
-            {/* Цвет бренда */}
-            <div>
-              <span className="mb-1.5 block text-[12px] font-medium text-[#6B655C]">Цвет бренда</span>
-              <div className="grid grid-cols-4 gap-2">
-                {BRAND_PRESETS.map((preset) => {
-                  const selected = brandColor.toUpperCase() === preset.hex.toUpperCase();
-                  return (
-                    <button
-                      key={preset.hex}
-                      type="button"
-                      onClick={() => setBrandColor(preset.hex)}
-                      className={cn(
-                        "rounded-xl border p-2 text-left transition-colors",
-                        selected ? "border-[#E5453D] bg-white shadow-sm" : "border-[#E7E2D8] bg-white/60",
-                      )}
-                    >
-                      <span
-                        className="block h-8 w-8 rounded-full ring-1 ring-black/5"
-                        style={{ backgroundColor: preset.hex }}
-                      />
-                      <span className="mt-1.5 block text-[11px] font-semibold leading-tight text-[#1A1A1A]">
-                        {preset.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <label className="mt-3 flex items-center gap-3 rounded-xl border border-[#E7E2D8] bg-white/60 p-2.5">
-                <input
-                  type="color"
-                  value={isHexColor(brandColor) ? brandColor : "#2F5D45"}
-                  onChange={(event) => setBrandColor(event.target.value)}
-                  className="h-9 w-9 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent p-0"
-                  aria-label="Свой цвет бренда"
-                />
-                <input
-                  value={brandColor}
-                  onChange={(event) => setBrandColor(event.target.value)}
-                  placeholder="#2F5D45"
-                  maxLength={7}
-                  className="w-full bg-transparent text-[14px] font-medium text-[#1A1A1A] outline-none"
-                />
-                <span className="shrink-0 text-[12px] text-[#8A8478]">Свой цвет</span>
-              </label>
-            </div>
-
-            {/* Позиционирование */}
-            <label className="block">
-              <span className="mb-1 block text-[12px] font-medium text-[#6B655C]">Короткое позиционирование</span>
-              <Input
-                value={uniqueFact}
-                onChange={(event) => setUniqueFact(event.target.value)}
-                placeholder={factPlaceholder}
-                maxLength={120}
-                className="h-12 rounded-xl border-[#E7E2D8] bg-white text-[16px]"
-              />
-              <span className="mt-1.5 block text-[12px] text-[#8A8478]">
-                Одна строка, которая появится под названием витрины.
-              </span>
-            </label>
-
-            {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-600">{error}</p>}
-
-            <Button
-              onClick={createStore}
-              disabled={loading || uploadingLogo}
-              className="h-12 w-full rounded-xl bg-[#E5453D] text-[15px] font-semibold hover:bg-[#D43830]"
-            >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Открыть мой магазин →"}
-            </Button>
-
-            <p className="flex items-center justify-center gap-1.5 text-center text-[12px] text-[#8A8478]">
-              <Sparkles className="h-3.5 w-3.5" />
-              30 дней бесплатно, карта не нужна
-            </p>
+        {step === "generating" && (
+          <div className="flex min-h-[60vh] flex-col items-center justify-center text-center" role="status">
+            {!generationFailed ? (
+              <>
+                <div className="relative flex h-24 w-24 items-center justify-center">
+                  <span className="absolute inset-0 animate-ping rounded-full bg-[#E5453D]/15" />
+                  <span className="absolute inset-2 animate-pulse rounded-full bg-[#E5453D]/20" />
+                  <Sparkles className="relative h-9 w-9 text-[#E5453D]" />
+                </div>
+                <h1 className="mt-8 font-['Fraunces'] text-[26px] leading-[1.15] tracking-[-0.02em] text-[#1A1A1A]">
+                  Ваш сайт создаётся, подождите
+                </h1>
+                <p className="mt-3 min-h-[20px] text-[14px] text-[#6B655C]">{GENERATION_STAGES[stageIndex]}</p>
+                <div className="mt-6 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-[#E7E2D8]">
+                  <div
+                    className="h-full rounded-full bg-[#E5453D] transition-[width] duration-1000 ease-linear"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <h1 className="font-['Fraunces'] text-[24px] leading-[1.15] tracking-[-0.02em] text-[#1A1A1A]">
+                  Сейчас нейросеть создаёт сайты другим, попробуйте позже
+                </h1>
+                <p className="mt-3 text-[14px] text-[#6B655C]">
+                  Ваш магазин уже создан — оформление можно настроить в панели в любой момент.
+                </p>
+                <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
+                  <Button
+                    onClick={() => void runGeneration()}
+                    className="h-12 w-full rounded-xl bg-[#E5453D] text-[15px] font-semibold hover:bg-[#D43830]"
+                  >
+                    Попробовать ещё раз
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => window.location.assign(`/seller/${createdSlug}?welcome=1`)}
+                    className="h-12 w-full rounded-xl text-[15px]"
+                  >
+                    Перейти на мой сайт
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         )}
       </main>

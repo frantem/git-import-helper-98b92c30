@@ -16,6 +16,7 @@ import { SellerTrustFooter, type SellerContacts } from "@/components/seller/Sell
 import { SellerStickyCart } from "@/components/seller/SellerStickyCart";
 import { isApparelStore } from "@/lib/storefrontKind";
 import { isLegacyTheme, sellerThemeStyle } from "@/lib/sellerTheme";
+import { loadDesignFont, normalizeDesign, sellerDesignStyle } from "@/lib/sellerDesign";
 import { SellerCategoryTabs, catSectionId } from "@/components/seller/SellerCategoryTabs";
 import { SellerApparelTrust } from "@/components/seller/SellerApparelTrust";
 import { SellerPickupSpots } from "@/components/seller/SellerPickupSpots";
@@ -54,6 +55,7 @@ interface Farmer {
   address_details?: string | null;
   contacts?: SellerContacts | null;
   theme?: string | null;
+  design?: unknown;
   plan?: string | null;
   store_type?: string | null;
   trial_ends_at?: string | null;
@@ -147,7 +149,7 @@ export default function SellerProfile() {
 
       // Only request columns visible to anonymous visitors.
       const safeCols =
-        "id, name, description, district, village, photo_url, city, slug, rating, is_blocked, created_at, user_id, hero_media_url, hero_media_type, unique_fact, delivery_terms, delivery_enabled, pickup_enabled, street, address_details, contacts, theme, plan, trial_ends_at, store_type";
+        "id, name, description, district, village, photo_url, city, slug, rating, is_blocked, created_at, user_id, hero_media_url, hero_media_type, unique_fact, delivery_terms, delivery_enabled, pickup_enabled, street, address_details, contacts, theme, plan, trial_ends_at, store_type, design";
 
       if (!isUUID) {
         const res = await supabase.from("farmers").select(safeCols).eq("slug", id).single();
@@ -347,7 +349,9 @@ export default function SellerProfile() {
   }
 
   const themeName = isLegacyTheme(farmer.theme) ? (farmer.theme as string) : "forest";
-  const themeStyle = sellerThemeStyle(farmer.theme);
+  const themeStyle = { ...sellerThemeStyle(farmer.theme), ...sellerDesignStyle(farmer.design) };
+  loadDesignFont(farmer.design);
+  const headerStyle = normalizeDesign(farmer.design).header_style || "gradient";
   const themeClassName = isLegacyTheme(farmer.theme) ? `seller-theme-${themeName}` : "";
   const sellerSlug = farmer.slug || farmer.id;
 
@@ -367,7 +371,7 @@ export default function SellerProfile() {
   const canShowContacts = true;
 
   return (
-    <div className={`${themeClassName} ${storefrontIsApparel ? "seller-apparel" : ""} min-h-screen bg-background pb-0`} style={themeStyle}>
+    <div className={`${themeClassName} ${storefrontIsApparel ? "seller-apparel" : ""} min-h-screen bg-background pb-0`} style={themeStyle} data-seller-header={headerStyle}>
       {!storefrontIsApparel && <Header />}
       <SEO
         title={

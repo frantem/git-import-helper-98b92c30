@@ -1,0 +1,129 @@
+// Подбор оформления витрины нейросетью (DeepSeek).
+// Нейросеть выбирает ТОЛЬКО значения из закрытых списков; ответ проверяется
+// на сервере, недопустимое заменяется значениями по умолчанию.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+
+const FONTS = ["system", "elegant", "classic", "modern", "bold", "soft"] as const;
+const SHAPES = ["pill", "soft", "square"] as const;
+const BACKGROUNDS = ["white", "warm", "cream", "mist", "blush", "sage"] as const;
+const HEADERS = ["gradient", "solid", "accent"] as const;
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+const Body = z.object({
+  name: z.string().trim().min(2).max(60),
+  description: z.string().trim().max(500).optional().default(""),
+  store_type: z.enum(["food", "apparel"]),
+  colors: z.array(z.string().regex(HEX)).max(12).optional().default([]),
+  has_screenshot: z.boolean().optional().default(false),
+});
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+function rgb(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function lum(hex: string) {
+  const c = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+  const [r, g, b] = rgb(hex);
+  return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
+}
+function readable(hex: string) {
+  let [r, g, b] = rgb(hex);
+  for (let i = 0; i < 40; i++) {
+    const cur = "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+    if (1.05 / (lum(cur) + 0.05) >= 4.5) return cur;
+    r = Math.round(r * 0.92); g = Math.round(g * 0.92); b = Math.round(b * 0.92);
+  }
+  return "#1A1A1A";
+}
+const oneOf = <T extends string>(v: unknown, list: readonly T[], fb: T): T =>
+  typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : fb;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  try {
+    const authHeader = req.headers.get("Authorization") || "";
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) return json({ error: "unauthorized" }, 401);
+
+    const parsed = Body.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return json({ error: "invalid_input" }, 400);
+    const input = parsed.data;
+
+    const { data: farmer } = await supabase
+      .from("farmers").select("id, theme").eq("user_id", userData.user.id).maybeSingle();
+    if (!farmer) return json({ error: "store_not_found" }, 404);
+
+    const apiKey = Deno.env.get("DEEPSEEK_API_KEY");
+    if (!apiKey) return json({ error: "ai_unavailable" }, 503);
+
+    const niche = input.store_type === "food" ? "еда, десерты, выпечка" : "одежда и аксессуары";
+    const system = `Ты арт-директор интернет-витрин. Подбери оформление под бренд. Отвечай только JSON-объектом:
+{"brand_color":"#RRGGBB","accent2":"#RRGGBB","background":one of ${JSON.stringify(BACKGROUNDS)},"font":one of ${JSON.stringify(FONTS)},"button_shape":one of ${JSON.stringify(SHAPES)},"header_style":one of ${JSON.stringify(HEADERS)},"tagline":"до 90 символов на русском","about":"2-3 предложения на русском, до 300 символов"}
+Шрифты: elegant — изысканный с засечками, classic — книжный с засечками, modern — чистый гротеск, bold — крупный смелый, soft — округлый дружелюбный.
+Цвета бренда бери из палитры логотипа/скриншота, если она есть. brand_color — для кнопок, должен быть насыщенным и тёмным достаточно для белого текста. accent2 — дополнительный цвет. Не выдумывай фактов, которых нет в описании.`;
+    const user = `Название: ${input.name}\nНиша: ${niche}\nОписание: ${input.description || "нет"}\nПалитра из логотипа/скриншота Instagram: ${input.colors.join(", ") || "нет"}`;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    let ai: Record<string, unknown> = {};
+    try {
+      const res = await fetch("https://api.deepseek.com/chat/completions", {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model: "deepseek-chat",
+          response_format: { type: "json_object" },
+          temperature: 0.7,
+          max_tokens: 600,
+          messages: [{ role: "system", content: system }, { role: "user", content: user }],
+        }),
+      });
+      if (!res.ok) {
+        console.error("deepseek error", res.status, await res.text());
+        return json({ error: "ai_failed" }, 502);
+      }
+      const out = await res.json();
+      ai = JSON.parse(out?.choices?.[0]?.message?.content || "{}");
+    } catch (e) {
+      console.error("deepseek request failed", e);
+      return json({ error: "ai_failed" }, 502);
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const fallbackBrand = input.colors[0] || "#2F5D45";
+    const brand = readable(typeof ai.brand_color === "string" && HEX.test(ai.brand_color) ? ai.brand_color : fallbackBrand);
+    const accent2 = typeof ai.accent2 === "string" && HEX.test(ai.accent2) ? ai.accent2.toUpperCase() : brand;
+    const design = {
+      font: oneOf(ai.font, FONTS, input.store_type === "food" ? "elegant" : "modern"),
+      button_shape: oneOf(ai.button_shape, SHAPES, "pill"),
+      background: oneOf(ai.background, BACKGROUNDS, input.store_type === "food" ? "warm" : "white"),
+      header_style: oneOf(ai.header_style, HEADERS, "gradient"),
+      accent2,
+    };
+    const tagline = typeof ai.tagline === "string" ? ai.tagline.trim().slice(0, 120) : "";
+    const about = typeof ai.about === "string" ? ai.about.trim().slice(0, 400) : "";
+
+    const update: Record<string, unknown> = { theme: brand, design };
+    if (tagline) update.unique_fact = tagline;
+    if (about) update.about_text = about;
+    const { error: updateError } = await supabase.from("farmers").update(update).eq("id", farmer.id);
+    if (updateError) {
+      console.error("save failed", updateError);
+      return json({ error: "save_failed" }, 500);
+    }
+    return json({ theme: brand, design, tagline, about });
+  } catch (e) {
+    console.error(e);
+    return json({ error: "internal" }, 500);
+  }
+});

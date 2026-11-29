@@ -74,7 +74,7 @@ export const SellerHero = memo(function SellerHero({
         ) : (
           <div
             aria-hidden="true"
-            className="h-[190px] w-full bg-[radial-gradient(circle_at_20%_20%,hsl(var(--seller-accent))_0%,transparent_55%),radial-gradient(circle_at_80%_60%,hsl(var(--seller-accent))_0%,transparent_50%)] opacity-70 sm:h-56"
+            className="seller-hero-blobs h-[190px] w-full bg-[radial-gradient(circle_at_20%_20%,hsl(var(--seller-accent))_0%,transparent_55%),radial-gradient(circle_at_80%_60%,hsl(var(--seller-accent))_0%,transparent_50%)] opacity-70 sm:h-56"
           />
         )}
 
@@ -125,7 +125,7 @@ export const SellerHero = memo(function SellerHero({
 
           <h1
             className={cn(
-              "mt-1.5 px-2 text-center font-bold leading-tight text-white drop-shadow-sm",
+              "mt-1.5 px-2 text-center font-bold leading-tight text-white drop-shadow-sm [font-family:var(--seller-font-heading,inherit)]",
               isApparel ? "text-[26px] tracking-[-0.02em] sm:text-[32px]" : "text-[19px] sm:text-xl",
             )}
           >
@@ -193,7 +193,7 @@ export const SellerHero = memo(function SellerHero({
         <div className="mt-3 flex justify-center">
           <a
             href="#seller-catalog"
-            className="inline-flex h-11 items-center justify-center rounded-full bg-[hsl(var(--seller-deep))] px-7 text-[12px] font-semibold uppercase tracking-[0.1em] text-[hsl(var(--seller-deep-foreground))] transition-opacity hover:opacity-90"
+            className="inline-flex h-11 items-center justify-center rounded-[var(--seller-radius-btn,9999px)] bg-[hsl(var(--seller-deep))] px-7 text-[12px] font-semibold uppercase tracking-[0.1em] text-[hsl(var(--seller-deep-foreground))] transition-opacity hover:opacity-90"
           >
             Смотреть каталог
           </a>

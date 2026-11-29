@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ExternalLink, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +10,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { compressImage } from "@/lib/imageUtils";
 import { cdnImage } from "@/lib/imageCdn";
 import { BRAND_PRESETS, themeToHex } from "@/lib/sellerTheme";
+import {
+  DESIGN_BACKGROUNDS,
+  DESIGN_FONTS,
+  DESIGN_HEADERS,
+  DESIGN_SHAPES,
+  loadDesignFont,
+  normalizeDesign,
+  type SellerDesign,
+} from "@/lib/sellerDesign";
 
 const MAX_VIDEO_MB = 15;
 
@@ -24,6 +33,7 @@ export function SellerAppearanceCard() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [design, setDesign] = useState<SellerDesign>({});
 
   const [hero, setHero] = useState({
     hero_media_url: "",
@@ -41,7 +51,7 @@ export function SellerAppearanceCard() {
     if (!user) return;
     const { data: farmer } = await supabase
       .from("farmers")
-      .select("id, slug, hero_media_url, hero_media_type, unique_fact, contacts, theme")
+      .select("id, slug, hero_media_url, hero_media_type, unique_fact, contacts, theme, design")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -52,6 +62,7 @@ export function SellerAppearanceCard() {
 
     const row = farmer as Record<string, any>;
     setFarmerId(farmer.id);
+    setDesign(normalizeDesign(row.design));
     setFarmerSlug(farmer.slug || farmer.id);
     setHero({
       hero_media_url: farmer.hero_media_url || "",
@@ -111,6 +122,7 @@ export function SellerAppearanceCard() {
         hero_media_type: hero.hero_media_url ? hero.hero_media_type || "image" : null,
         unique_fact: hero.unique_fact.trim() || null,
         theme: hero.theme || "#2F5D45",
+        design: normalizeDesign(design),
         contacts: {
           phone: hero.contact_phone.trim() || null,
           instagram: hero.contact_instagram.trim() || null,
@@ -242,6 +254,56 @@ export function SellerAppearanceCard() {
         </div>
       </div>
 
+      <DesignChoice
+        label="Шрифт заголовков"
+        options={DESIGN_FONTS}
+        value={design.font || "system"}
+        onChange={(font) => {
+          loadDesignFont({ font });
+          setDesign({ ...design, font });
+        }}
+        renderLabel={(key, opt) => (
+          <span style={{ fontFamily: DESIGN_FONTS[key].family || undefined }}>{opt.label}</span>
+        )}
+      />
+      <DesignChoice
+        label="Форма кнопок и карточек"
+        options={DESIGN_SHAPES}
+        value={design.button_shape || "soft"}
+        onChange={(button_shape) => setDesign({ ...design, button_shape })}
+      />
+      <DesignChoice
+        label="Фон витрины"
+        options={DESIGN_BACKGROUNDS}
+        value={design.background || "warm"}
+        onChange={(background) => setDesign({ ...design, background })}
+        renderLabel={(key, opt) => (
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3.5 w-3.5 rounded-full ring-1 ring-border" style={{ backgroundColor: DESIGN_BACKGROUNDS[key].hex }} />
+            {opt.label}
+          </span>
+        )}
+      />
+      <DesignChoice
+        label="Шапка без обложки"
+        options={DESIGN_HEADERS}
+        value={design.header_style || "gradient"}
+        onChange={(header_style) => setDesign({ ...design, header_style })}
+      />
+      <div className="space-y-2">
+        <Label>Второй цвет</Label>
+        <div className="flex items-center gap-2">
+          <input
+            type="color"
+            value={design.accent2 || "#9DDC09"}
+            onChange={(e) => setDesign({ ...design, accent2: e.target.value.toUpperCase() })}
+            className="h-9 w-9 cursor-pointer rounded-lg border border-border bg-transparent p-0.5"
+            aria-label="Второй цвет"
+          />
+          <span className="text-xs text-muted-foreground">Пятна в шапке и дополнительные акценты</span>
+        </div>
+      </div>
+
       <div className="space-y-2">
         <Label>Контакты для покупателей</Label>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -287,6 +349,40 @@ export function SellerAppearanceCard() {
             Открыть <ExternalLink className="h-4 w-4" />
           </a>
         )}
+      </div>
+    </div>
+  );
+}
+
+function DesignChoice<K extends string, O extends { label: string }>({
+  label,
+  options,
+  value,
+  onChange,
+  renderLabel,
+}: {
+  label: string;
+  options: Record<K, O>;
+  value: K;
+  onChange: (value: K) => void;
+  renderLabel?: (key: K, option: O) => ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(options) as K[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onChange(key)}
+            className={`rounded-full border px-3 py-1.5 text-sm ${
+              value === key ? "border-primary bg-primary/10 font-medium" : "border-border"
+            }`}
+          >
+            {renderLabel ? renderLabel(key, options[key]) : options[key].label}
+          </button>
+        ))}
       </div>
     </div>
   );
