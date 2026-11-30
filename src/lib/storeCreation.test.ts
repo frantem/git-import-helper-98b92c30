@@ -1,6 +1,6 @@
 import { it } from "node:test";
 import { strictEqual } from "node:assert/strict";
-import { canPublishStarterProduct, generationMinimumWait, starterProduct, storefrontWelcomePath } from "./storeCreation.ts";
+import { canPublishStarterProduct, generationMinimumWait, starterDelivery, starterProduct, storefrontWelcomePath } from "./storeCreation.ts";
 
 it("после создания открывается личная витрина, а не панель", () => {
   strictEqual(storefrontWelcomePath("rusiniak"), "/seller/rusiniak?welcome=1");
@@ -33,4 +33,12 @@ it("цены заготовок хранятся в копейках: одежд
   const { starterDefaults } = await import("./storeCreation.ts");
   strictEqual(starterDefaults("apparel").price, 9900);
   strictEqual(starterDefaults("food").price, 2500);
+});
+it("новая витрина одежды получает доставку без выдуманного тарифа и срока", () => {
+  const draft = starterDelivery("apparel");
+  strictEqual(draft.delivery_enabled, true);
+  strictEqual(draft.delivery_terms, "Доставка по Беларуси. Способ, стоимость и сроки согласуем при подтверждении заказа.");
+});
+it("стартовая доставка одежды не меняет настройки продуктовой витрины", () => {
+  strictEqual(Object.keys(starterDelivery("food")).length, 0);
 });

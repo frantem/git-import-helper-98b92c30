@@ -49,6 +49,7 @@ export default function Product() {
     id
   } = useParams();
   const [searchParams] = useSearchParams();
+  const requestedSize = searchParams.get("size")?.trim().toUpperCase() || null;
   const navigate = useNavigate();
   // Пришли с витрины продавца — держим опыт моно-магазина
   const sellerCtx = useSellerNavContext();
@@ -116,10 +117,13 @@ export default function Product() {
   // Set default variant when data loads
   useEffect(() => {
     if (variants.length > 0 && !selectedVariantId) {
-      const defaultVariant = variants.find(v => v.is_default) || variants[0];
+      const requestedVariant = requestedSize
+        ? variants.find((variant) => variant.label.trim().toUpperCase() === requestedSize)
+        : null;
+      const defaultVariant = requestedVariant || variants.find(v => v.is_default) || variants[0];
       setSelectedVariantId(defaultVariant.id);
     }
-  }, [variants, selectedVariantId]);
+  }, [variants, selectedVariantId, requestedSize]);
   const selectedVariant = useMemo(() => variants.find(v => v.id === selectedVariantId) || null, [variants, selectedVariantId]);
   // Одежда без отдельных вариантов: размеры берутся из поля «единица» (например «S M L»)
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
@@ -127,6 +131,11 @@ export default function Product() {
     () => (isApparel && variants.length === 0 ? parseApparelSizes(dbProduct?.unit) : []),
     [isApparel, variants.length, dbProduct?.unit],
   );
+  useEffect(() => {
+    if (requestedSize && !selectedSize && apparelSizes.includes(requestedSize)) {
+      setSelectedSize(requestedSize);
+    }
+  }, [apparelSizes, requestedSize, selectedSize]);
 
   const fetchReviews = useCallback(async () => {
     const productId = dbProduct?.id;

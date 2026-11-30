@@ -19,7 +19,6 @@ import { isApparelStore } from "@/lib/storefrontKind";
 import { isLegacyTheme, sellerThemeStyle } from "@/lib/sellerTheme";
 import { loadDesignFont, normalizeDesign, sellerDesignStyle } from "@/lib/sellerDesign";
 import { SellerCategoryTabs, catSectionId } from "@/components/seller/SellerCategoryTabs";
-import { SellerPickupSpots } from "@/components/seller/SellerPickupSpots";
 import { useAuth } from "@/contexts/AuthContext";
 import { OwnerSetupBar } from "@/components/seller/OwnerSetupBar";
 import { Input } from "@/components/ui/input";
@@ -44,6 +43,7 @@ interface Farmer {
   slug?: string | null;
   name: string;
   description: string | null;
+  about_text?: string | null;
   district: string;
   village: string | null;
   city?: string | null;
@@ -157,7 +157,7 @@ export default function SellerProfile() {
 
       // Only request columns visible to anonymous visitors.
       const safeCols =
-        "id, name, description, district, village, photo_url, city, slug, rating, is_blocked, created_at, user_id, hero_media_url, hero_media_type, unique_fact, delivery_terms, delivery_enabled, pickup_enabled, street, address_details, contacts, theme, plan, trial_ends_at, store_type, design";
+        "id, name, description, about_text, district, village, photo_url, city, slug, rating, is_blocked, created_at, user_id, hero_media_url, hero_media_type, unique_fact, delivery_terms, delivery_enabled, pickup_enabled, street, address_details, contacts, theme, plan, trial_ends_at, store_type, design";
 
       if (!isUUID) {
         const res = await supabase.from("farmers").select(safeCols).eq("slug", id).single();
@@ -374,10 +374,6 @@ export default function SellerProfile() {
   // Шаблон одежды: только реальные способы получения и адреса продавца
   const storefrontIsApparel =
     farmer.store_type === "apparel" || farmer.store_type === "craft" || isApparelStore(products);
-  const pickupLines = (farmer.address_details || "")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
   const canShowContacts = true;
 
   return (
@@ -411,7 +407,7 @@ export default function SellerProfile() {
         }
       />
       <div className="mx-auto w-full max-w-6xl bg-[hsl(var(--seller-bg))]">
-      {isOwner && <OwnerSetupBar />}
+      {isOwner && <OwnerSetupBar isApparel={storefrontIsApparel} />}
       {/* 1. Компактная шапка: имя, статус, рейтинг, связь */}
       <SellerHero
         name={farmer.name}
@@ -531,30 +527,51 @@ export default function SellerProfile() {
           </div>
 
           {storefrontIsApparel && search && !products.some(p => p.name.toLowerCase().includes(search.toLowerCase()) && (category === 'all' || p.category === category)) && <p role="status" className="py-8 text-center text-sm text-muted-foreground">Товары не найдены</p>}
-          {storefrontIsApparel && <SellerDelivery deliveryEnabled={farmer.delivery_enabled} deliveryTerms={farmer.delivery_terms} pickupEnabled={farmer.pickup_enabled} city={farmer.city} street={farmer.street} addressDetails={farmer.address_details} isApparel />}
 
-          {/* 6. О продавце — после товаров: сначала еда, потом история */}
-          <SellerAbout
-            name={farmer.name}
-            aboutText={farmer.description}
-            photoUrl={farmer.photo_url}
-          />
-
-          {/* 7. Иконки контактов — только на платных тарифах */}
-          {canShowContacts && <SellerContactIcons contacts={farmer.contacts} />}
-
-          {/* 7.5. Адреса самовывоза — только если продавец включил этот способ */}
-          {storefrontIsApparel && farmer.pickup_enabled && (
-            <SellerPickupSpots lines={pickupLines} city={farmer.city} />
+          {storefrontIsApparel ? (
+            <section className="mt-10 border-t border-border pt-7" aria-label="О бренде и сервисе">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">О бренде и сервисе</p>
+              <h2 className="mt-2 font-serif text-[28px] font-normal leading-tight text-foreground">{farmer.name}</h2>
+              <SellerAbout
+                name={farmer.name}
+                aboutText={farmer.about_text || farmer.description}
+                photoUrl={farmer.photo_url}
+                isApparel
+              />
+              <SellerDelivery
+                deliveryEnabled={farmer.delivery_enabled}
+                deliveryTerms={farmer.delivery_terms}
+                pickupEnabled={farmer.pickup_enabled}
+                city={farmer.city}
+                street={farmer.street}
+                addressDetails={farmer.address_details}
+                isApparel
+              />
+              {canShowContacts && <SellerContactIcons contacts={farmer.contacts} />}
+              <SellerTrustFooter
+                name={farmer.name}
+                sellerSlug={sellerSlug}
+                rating={averageRating}
+                reviewCount={totalReviewCount}
+                isApparel
+              />
+            </section>
+          ) : (
+            <>
+              <SellerAbout
+                name={farmer.name}
+                aboutText={farmer.about_text || farmer.description}
+                photoUrl={farmer.photo_url}
+              />
+              {canShowContacts && <SellerContactIcons contacts={farmer.contacts} />}
+              <SellerTrustFooter
+                name={farmer.name}
+                sellerSlug={sellerSlug}
+                rating={averageRating}
+                reviewCount={totalReviewCount}
+              />
+            </>
           )}
-
-          {/* 8. Футер доверия */}
-          <SellerTrustFooter
-            name={farmer.name}
-            sellerSlug={sellerSlug}
-            rating={averageRating}
-            reviewCount={totalReviewCount}
-          />
 
           {/* 9. Плашка платформы: витрина — на Locus */}
           <p className="pt-1 text-center text-[11.5px] leading-relaxed text-muted-foreground">

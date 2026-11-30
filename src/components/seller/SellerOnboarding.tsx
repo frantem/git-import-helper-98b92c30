@@ -12,7 +12,7 @@ import { ensureReadableBrand } from "@/lib/sellerDesign";
 import { extractImageColors, pickBrandColor } from "@/lib/imageColors";
 import { parseVisionAnswer, SCREENSHOT_VISION_PROMPT, screenshotToDataUrl } from "@/lib/screenshotVision";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
-import { generationMinimumWait, MAX_STARTER_PHOTOS, starterProduct, storefrontWelcomePath } from "@/lib/storeCreation";
+import { generationMinimumWait, MAX_STARTER_PHOTOS, starterDelivery, starterProduct, storefrontWelcomePath } from "@/lib/storeCreation";
 
 type Step = "details" | "code" | "store" | "generating";
 
@@ -314,6 +314,7 @@ export function SellerOnboarding() {
             photo_url: logoUrl || null,
             theme: fallbackBrand,
             description: businessDescription.trim() || null,
+            ...(result.created ? starterDelivery(storeType) : {}),
             ...(heroUrl ? { hero_media_url: heroUrl, hero_media_type: "image" } : {}),
           })
           .eq("id", result.id);

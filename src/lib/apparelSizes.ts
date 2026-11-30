@@ -15,3 +15,20 @@ export function parseApparelSizes(unit: string | null | undefined): string[] {
     .map((t) => (/\d/.test(t) && !/[a-z]/i.test(t) ? t : t.toUpperCase()))
     .filter((t) => (seen.has(t) ? false : (seen.add(t), true)));
 }
+
+interface SizeVariant {
+  id: string;
+  label: string;
+  price: number;
+  unit: string;
+}
+
+/** Быстрый заказ: вариант сохраняет свою цену, текстовый размер — поле «Размер». */
+export function apparelSizeCartSelection(size: string, variants: SizeVariant[]) {
+  const variant = variants.find((item) => item.label === size);
+  if (variant) return { variant, customFields: undefined };
+  return {
+    variant: undefined,
+    customFields: [{ fieldId: "size", label: "Размер", value: size, fieldType: "text" as const }],
+  };
+}

@@ -3,7 +3,7 @@ import { ArrowRight, Minus, Plus, ShoppingCart, Heart, Package, Truck } from "lu
 import { useNavigate } from "react-router-dom";
 import { Product } from "@/data/products";
 import { useCart } from "@/contexts/CartContext";
-import { parseApparelSizes } from "@/lib/apparelSizes";
+import { apparelSizeCartSelection, parseApparelSizes } from "@/lib/apparelSizes";
 import { cn } from "@/lib/utils";
 import { isFoodProduct } from "@/lib/storefrontKind";
 import { formatPrice, calculateOldPrice } from "@/lib/priceUtils";
@@ -84,6 +84,20 @@ export const SellerProductCard = memo(function SellerProductCard({
     e?.stopPropagation();
     if (onOpen) onOpen();
     else navigate(`/product/${product.slug || product.id}`);
+  };
+
+  const handleSizeOrder = (e: React.MouseEvent, size: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (hasRequiredFields) {
+      saveAnchor(e);
+      const query = new URLSearchParams({ fill_required: "true", size });
+      navigate(`/product/${product.slug || product.id}?${query.toString()}`);
+      return;
+    }
+    const selection = apparelSizeCartSelection(size, variants);
+    const added = addToCart(product, selection.variant, selection.customFields);
+    if (added) navigate("/checkout");
   };
 
   const handleAddToCart = (e: React.MouseEvent) => {
@@ -251,14 +265,27 @@ export const SellerProductCard = memo(function SellerProductCard({
           </span>
         )}
 
-        {isApparel && availableSizes.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1" aria-label={`Доступные размеры: ${availableSizes.join(", ")}`}>
+        {isApparel && availableSizes.length > 0 && !isOutOfStock && (
+          <div className="mt-2 flex flex-wrap gap-1" aria-label="Быстрый заказ по размеру">
             {availableSizes.slice(0, 5).map((size) => (
-              <span key={size} className="min-w-6 rounded-full border border-border px-1.5 py-0.5 text-center text-[10px] font-medium leading-none text-muted-foreground">
+              <Button
+                key={size}
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={`Оформить заказ, размер ${size}`}
+                title={`Размер ${size} — сразу к оформлению`}
+                onClick={(event) => handleSizeOrder(event, size)}
+                className="h-8 min-w-8 rounded-full border border-border bg-transparent px-2 text-[10px] font-semibold text-foreground"
+              >
                 {size}
-              </span>
+              </Button>
             ))}
-            {availableSizes.length > 5 && <span className="px-1 py-0.5 text-[10px] text-muted-foreground">+{availableSizes.length - 5}</span>}
+            {availableSizes.length > 5 && (
+              <Button type="button" variant="ghost" size="sm" onClick={openDetails} className="h-8 rounded-full px-1.5 text-[10px] text-muted-foreground" aria-label="Показать все размеры">
+                +{availableSizes.length - 5}
+              </Button>
+            )}
           </div>
         )}
 
@@ -270,7 +297,7 @@ export const SellerProductCard = memo(function SellerProductCard({
             onClick={openDetails}
             className="mt-3 h-9 w-full gap-1.5 rounded-full border-foreground/20 bg-transparent text-[12px] font-semibold text-foreground"
           >
-            {isOutOfStock ? "Нет в наличии" : availableSizes.length > 0 ? "Выбрать размер" : "Подробнее"}
+            {isOutOfStock ? "Нет в наличии" : availableSizes.length > 0 ? "О товаре" : "Подробнее"}
             {!isOutOfStock && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
           </Button>
         )}

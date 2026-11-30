@@ -22,7 +22,7 @@ interface Category {
 export function SellerCategoryTabs({ categories, isApparel = false, onSelect }: { categories: Category[]; isApparel?: boolean; onSelect?: (slug: string) => void }) {
   const [active, setActive] = useState<string>("all");
 
-  if (!isApparel && categories.length < 2) return null;
+  if (categories.length < 2) return null;
 
   const go = (slug: string) => {
     setActive(slug);

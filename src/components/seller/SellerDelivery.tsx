@@ -151,6 +151,38 @@ export const SellerDelivery = memo(function SellerDelivery({
     .filter(Boolean)
     .join(", ");
 
+  if (isApparel) {
+    return (
+      <section className="border-t border-border py-5" aria-label="Получение заказа">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Получение заказа</h3>
+        <div className="mt-4 space-y-4">
+          {hasCourier && (
+            <div className="flex items-start gap-3">
+              <Truck className="mt-0.5 h-4 w-4 shrink-0 text-foreground" strokeWidth={1.5} aria-hidden="true" />
+              <div>
+                <p className="text-[13px] font-semibold text-foreground">Доставка</p>
+                <p className="mt-1 whitespace-pre-line text-[13px] leading-relaxed text-muted-foreground">
+                  {deliveryTerms?.trim() || "Способ, стоимость и сроки продавец подтвердит при заказе"}
+                </p>
+              </div>
+            </div>
+          )}
+          {hasPickup && (
+            <div className="flex items-start gap-3">
+              <Store className="mt-0.5 h-4 w-4 shrink-0 text-foreground" strokeWidth={1.5} aria-hidden="true" />
+              <div>
+                <p className="text-[13px] font-semibold text-foreground">Самовывоз</p>
+                <p className="mt-1 whitespace-pre-line text-[13px] leading-relaxed text-muted-foreground">
+                  {pickupAddress || "Адрес и удобное время продавец подтвердит после заказа"}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <>
       <section className="px-3 pt-1.5">

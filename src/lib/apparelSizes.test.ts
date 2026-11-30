@@ -1,6 +1,6 @@
 import { it } from "node:test";
 import { deepStrictEqual } from "node:assert/strict";
-import { parseApparelSizes } from "./apparelSizes.ts";
+import { apparelSizeCartSelection, parseApparelSizes } from "./apparelSizes.ts";
 
 it("размеры из поля «единица» становятся кнопками выбора", () => {
   deepStrictEqual(parseApparelSizes("XS S M L XL"), ["XS", "S", "M", "L", "XL"]);
@@ -12,4 +12,14 @@ it("«шт», «кг» и единый размер — не размеры дл
   deepStrictEqual(parseApparelSizes("500 г"), []);
   deepStrictEqual(parseApparelSizes("One size"), []);
   deepStrictEqual(parseApparelSizes(null), []);
+});
+it("быстрый заказ текстового размера M сохраняет его в поле «Размер»", () => {
+  deepStrictEqual(apparelSizeCartSelection("M", []), {
+    variant: undefined,
+    customFields: [{ fieldId: "size", label: "Размер", value: "M", fieldType: "text" }],
+  });
+});
+it("быстрый заказ варианта L использует вариант и его цену продавца", () => {
+  const variant = { id: "size-l", label: "L", price: 12900, unit: "L" };
+  deepStrictEqual(apparelSizeCartSelection("L", [variant]), { variant, customFields: undefined });
 });

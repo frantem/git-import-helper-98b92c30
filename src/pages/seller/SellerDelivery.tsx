@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { starterDelivery } from "@/lib/storeCreation";
 
 /**
  * Получение заказов — по модели Shopify: две карточки.
@@ -245,6 +246,11 @@ export default function SellerDelivery() {
                 <p className="text-xs text-muted-foreground">
                   Покупатель увидит этот текст при оформлении заказа.
                 </p>
+                {isApparel && deliveryTerms === starterDelivery("apparel").delivery_terms && (
+                  <p className="rounded-xl bg-secondary p-3 text-xs leading-relaxed text-secondary-foreground">
+                    Это стартовый черновик. Замените его своими способом, стоимостью и сроками доставки перед первым заказом.
+                  </p>
+                )}
               </div>
             )}
           </section>

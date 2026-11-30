@@ -8,6 +8,18 @@ export function generationMinimumWait(hasScreenshot: boolean) {
   return hasScreenshot ? 60_000 : 30_000;
 }
 
+/**
+ * Стартовый, явно редактируемый текст для новой fashion-витрины.
+ * Не обещает конкретный тариф, срок или службу до подтверждения продавцом.
+ */
+export function starterDelivery(storeType: string) {
+  if (storeType !== "apparel" && storeType !== "craft") return {};
+  return {
+    delivery_enabled: true,
+    delivery_terms: "Доставка по Беларуси. Способ, стоимость и сроки согласуем при подтверждении заказа.",
+  };
+}
+
 export function capitalizeTitle(title: string) {
   const t = title.trim();
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
