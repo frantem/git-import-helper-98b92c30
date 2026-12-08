@@ -21,6 +21,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           key: string
@@ -46,6 +47,7 @@ export type Database = {
           user_id: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
@@ -78,6 +80,7 @@ export type Database = {
           id: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
@@ -104,14 +107,14 @@ export type Database = {
           address_details: string | null
           busy_dates: Json | null
           city: string | null
-          contacts: Json
+          contacts: NonNullable<Json>
           created_at: string
           delivery_cost: number | null
           delivery_enabled: boolean
           delivery_note: string | null
           delivery_terms: string | null
           description: string | null
-          design: Json
+          design: NonNullable<Json>
           district: string | null
           free_delivery_from: number | null
           hero_media_type: string | null
@@ -142,19 +145,20 @@ export type Database = {
           vacation_dates: Json | null
           village: string | null
         }
+        ComputedFields: never
         Insert: {
           about_text?: string | null
           address_details?: string | null
           busy_dates?: Json | null
           city?: string | null
-          contacts?: Json
+          contacts?: NonNullable<Json>
           created_at?: string
           delivery_cost?: number | null
           delivery_enabled?: boolean
           delivery_note?: string | null
           delivery_terms?: string | null
           description?: string | null
-          design?: Json
+          design?: NonNullable<Json>
           district?: string | null
           free_delivery_from?: number | null
           hero_media_type?: string | null
@@ -190,14 +194,14 @@ export type Database = {
           address_details?: string | null
           busy_dates?: Json | null
           city?: string | null
-          contacts?: Json
+          contacts?: NonNullable<Json>
           created_at?: string
           delivery_cost?: number | null
           delivery_enabled?: boolean
           delivery_note?: string | null
           delivery_terms?: string | null
           description?: string | null
-          design?: Json
+          design?: NonNullable<Json>
           district?: string | null
           free_delivery_from?: number | null
           hero_media_type?: string | null
@@ -246,6 +250,7 @@ export type Database = {
           unit_price: number
           variant_label: string | null
         }
+        ComputedFields: never
         Insert: {
           confirmed_at?: string | null
           created_at?: string
@@ -322,6 +327,7 @@ export type Database = {
           total_amount: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_id?: string | null
           confirmation_method?: string
@@ -384,6 +390,7 @@ export type Database = {
           phone: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
@@ -410,6 +417,7 @@ export type Database = {
           phone: string
           sent_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           phone: string
@@ -432,6 +440,7 @@ export type Database = {
           selection_type: string
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -467,6 +476,7 @@ export type Database = {
           label: string
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           field_id: string
           id?: string
@@ -500,6 +510,7 @@ export type Database = {
           product_id: string
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           field_type?: string
@@ -538,6 +549,7 @@ export type Database = {
           product_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -574,6 +586,7 @@ export type Database = {
           sort_order: number | null
           unit: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           discount_percent?: number | null
@@ -635,6 +648,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           calories?: number | null
           carbs?: number | null
@@ -715,6 +729,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -751,6 +766,7 @@ export type Database = {
           review_id: string
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -784,6 +800,7 @@ export type Database = {
           text: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -822,6 +839,7 @@ export type Database = {
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -866,6 +884,7 @@ export type Database = {
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -908,6 +927,7 @@ export type Database = {
           visited_at: string
           visitor_id: string
         }
+        ComputedFields: never
         Insert: {
           duration_seconds?: number | null
           id?: string
@@ -939,6 +959,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_kopecks: number
           created_at?: string
@@ -976,6 +997,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
