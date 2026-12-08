@@ -1,6 +1,21 @@
 import { detectSource } from "./siteVisits";
 
 export interface VisitLite { visitor_id: string; page_path: string; referrer: string | null; visited_at: string }
+
+/** Считаем только переходы на вход после главной у тех же посетителей. */
+export function acquisitionTraffic(visits: VisitLite[]): { landing: number; auth: number } {
+  const firstLanding = new Map<string, string>();
+  for (const v of visits) {
+    if (v.page_path.split("?")[0] !== "/") continue;
+    const previous = firstLanding.get(v.visitor_id);
+    if (!previous || v.visited_at < previous) firstLanding.set(v.visitor_id, v.visited_at);
+  }
+  const auth = new Set(visits.filter((v) => {
+    const first = firstLanding.get(v.visitor_id);
+    return first !== undefined && v.page_path.split("?")[0] === "/auth" && v.visited_at >= first;
+  }).map((v) => v.visitor_id));
+  return { landing: firstLanding.size, auth: auth.size };
+}
 export interface StoreLite {
   id: string;
   created_at: string;

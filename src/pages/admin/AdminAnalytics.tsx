@@ -5,7 +5,10 @@ import { ArrowLeft, Loader2, ExternalLink } from "lucide-react";
 import { Header } from "@/components/Header";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { buildFunnel, daysLeft, storeStage, visitorSources, type StoreStage, type VisitLite } from "@/lib/adminAnalytics";
+import { Button } from "@/components/ui/button";
+import { BynSymbol } from "@/components/ui/byn-symbol";
+import { formatPrice } from "@/lib/priceUtils";
+import { acquisitionTraffic, buildFunnel, daysLeft, storeStage, visitorSources, type StoreStage, type VisitLite } from "@/lib/adminAnalytics";
 
 const PERIODS = [7, 30, 90] as const;
 
@@ -15,9 +18,9 @@ interface StoreRow {
   acquisition: { source?: string; campaign?: string } | null;
 }
 
-async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, max = 20000) {
+async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
   const out: T[] = [];
-  for (let from = 0; from < max; from += 1000) {
+  for (let from = 0; ; from += 1000) {
     const { data, error } = await build(from, from + 999);
     if (error) throw error;
     out.push(...(data ?? []));
@@ -35,7 +38,8 @@ const STAGE_LABEL: Record<StoreStage, string> = {
 export default function AdminAnalytics() {
   const { user, role, isLoading } = useAuth();
   const [params, setParams] = useSearchParams();
-  const days = Number(params.get("days")) || 30;
+  const requestedDays = Number(params.get("days"));
+  const days = PERIODS.some((p) => p === requestedDays) ? requestedDays : 30;
   const stageFilter = (params.get("stage") as StoreStage | "all") || "all";
   const since = useMemo(() => new Date(Date.now() - days * 86400000).toISOString(), [days]);
 
@@ -46,9 +50,9 @@ export default function AdminAnalytics() {
       const [visits, stores, products, items, profiles] = await Promise.all([
         fetchAll<VisitLite>((a, b) => supabase.from("site_visits").select("visitor_id, page_path, referrer, visited_at").gte("visited_at", since).order("visited_at").range(a, b)),
         fetchAll<StoreRow>((a, b) => supabase.from("farmers").select("id, name, slug, store_type, created_at, user_id, trial_ends_at, plan, is_blocked, acquisition").order("created_at", { ascending: false }).range(a, b) as never),
-        fetchAll<{ farmer_id: string | null }>((a, b) => supabase.from("products").select("farmer_id").eq("is_deleted", false).range(a, b)),
-        fetchAll<{ farmer_id: string; order_id: string; quantity: number; unit_price: number; created_at: string; status: string }>((a, b) => supabase.from("order_items").select("farmer_id, order_id, quantity, unit_price, created_at, status").range(a, b)),
-        fetchAll<{ user_id: string; email: string | null; phone: string | null; full_name: string | null; updated_at: string }>((a, b) => supabase.from("profiles").select("user_id, email, phone, full_name, updated_at").range(a, b)),
+        fetchAll<{ farmer_id: string | null }>((a, b) => supabase.from("products").select("farmer_id").eq("is_deleted", false).order("id").range(a, b)),
+        fetchAll<{ farmer_id: string; order_id: string; quantity: number; unit_price: number; created_at: string; status: string }>((a, b) => supabase.from("order_items").select("farmer_id, order_id, quantity, unit_price, created_at, status").order("id").range(a, b)),
+        fetchAll<{ user_id: string; email: string | null; phone: string | null; full_name: string | null; updated_at: string }>((a, b) => supabase.from("profiles").select("user_id, email, phone, full_name, updated_at").order("id").range(a, b)),
       ]);
       return { visits, stores, products, items, profiles };
     },
@@ -62,22 +66,21 @@ export default function AdminAnalytics() {
     const ordersBy = new Map<string, Set<string>>();
     let gmv = 0; const ordersInPeriod = new Set<string>();
     items.forEach((i) => {
-      if (!ordersBy.has(i.farmer_id)) ordersBy.set(i.farmer_id, new Set());
-      ordersBy.get(i.farmer_id)!.add(i.order_id);
+      if (i.status === "cancelled") return;
+      const storeOrders = ordersBy.get(i.farmer_id) ?? new Set<string>();
+      storeOrders.add(i.order_id);
+      ordersBy.set(i.farmer_id, storeOrders);
       if (i.created_at >= since && i.status !== "cancelled") { gmv += i.quantity * i.unit_price; ordersInPeriod.add(i.order_id); }
     });
     const profileBy = new Map(profiles.map((p) => [p.user_id, p]));
 
     const visitors = new Set(visits.map((v) => v.visitor_id));
-    const landing = new Set(visits.filter((v) => v.page_path === "/" || v.page_path.startsWith("/?")).map((v) => v.visitor_id));
-    const authed = new Set(visits.filter((v) => v.page_path.startsWith("/auth")).map((v) => v.visitor_id));
+    const traffic = acquisitionTraffic(visits);
     const newStores = stores.filter((s) => s.created_at >= since);
     const withProducts = newStores.filter((s) => (prodBy.get(s.id) ?? 0) > 0);
-    const withOrders = newStores.filter((s) => (ordersBy.get(s.id)?.size ?? 0) > 0);
+    const withOrders = withProducts.filter((s) => (ordersBy.get(s.id)?.size ?? 0) > 0);
 
     const funnel = buildFunnel([
-      { label: "Зашли на главную (для продавцов)", count: landing.size },
-      { label: "Открыли вход / регистрацию", count: authed.size },
       { label: "Создали витрину", count: newStores.length },
       { label: "Добавили товар", count: withProducts.length },
       { label: "Получили первый заказ", count: withOrders.length },
@@ -104,7 +107,7 @@ export default function AdminAnalytics() {
     return {
       visitors: visitors.size, views: visits.length, newStores: newStores.length, gmv, orders: ordersInPeriod.size,
       totalStores: stores.length, onTrial: stores.filter((s) => s.trial_ends_at && s.trial_ends_at > now).length,
-      funnel, sources, topPages, merchants,
+      funnel, traffic, sources, topPages, merchants,
     };
   }, [q.data, since]);
 
@@ -114,7 +117,6 @@ export default function AdminAnalytics() {
 
   const set = (k: string, v: string) => { const n = new URLSearchParams(params); n.set(k, v); setParams(n, { replace: true }); };
   const rows = view?.merchants.filter((m) => stageFilter === "all" || m.stage === stageFilter) ?? [];
-  const money = (k: number) => (k / 100).toFixed(2).replace(".", ",");
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
@@ -125,12 +127,17 @@ export default function AdminAnalytics() {
           <h1 className="text-2xl font-bold flex-1">Аналитика сервиса</h1>
           <div className="flex gap-1 rounded-full bg-muted p-1">
             {PERIODS.map((p) => (
-              <button key={p} onClick={() => set("days", String(p))} className={`px-3 py-1 rounded-full text-sm ${days === p ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"}`}>{p} дн.</button>
+              <Button variant="ghost" size="sm" aria-pressed={days === p} key={p} onClick={() => set("days", String(p))} className={`px-3 py-1 rounded-full text-sm ${days === p ? "bg-background font-semibold shadow-sm" : "text-muted-foreground"}`}>{p} дн.</Button>
             ))}
           </div>
         </div>
 
-        {q.isLoading || !view ? (
+        {q.isError ? (
+          <div role="alert" className="py-12 text-center space-y-3">
+            <p>Не удалось загрузить аналитику. Проверьте соединение и попробуйте ещё раз.</p>
+            <Button variant="outline" onClick={() => void q.refetch()}>Повторить</Button>
+          </div>
+        ) : q.isLoading || !view ? (
           <div className="py-20 flex justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>
         ) : (
           <>
@@ -141,16 +148,21 @@ export default function AdminAnalytics() {
               ].map(([l, v]) => (
                 <div key={l as string} className="rounded-xl bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="text-2xl font-bold">{v}</p></div>
               ))}
-              <div className="rounded-xl bg-card p-4 col-span-2 lg:col-span-6"><p className="text-xs text-muted-foreground">Оборот заказов через витрины за период</p><p className="text-2xl font-bold">{money(view.gmv)} BYN</p></div>
+              <div className="rounded-xl bg-card p-4 col-span-2 lg:col-span-6"><p className="text-xs text-muted-foreground">Стоимость товаров в неотменённых заказах за период, без доставки</p><p className="text-2xl font-bold flex items-center gap-1">{formatPrice(view.gmv).formatted} <BynSymbol /></p></div>
             </section>
 
-            <section className="rounded-xl bg-card p-4">
-              <h2 className="font-bold mb-1">Воронка мерчантов</h2>
-              <p className="text-xs text-muted-foreground mb-4">Процент — сколько дошло от предыдущего шага. Самый маленький процент — там и отваливаются.</p>
+            <section className="border-t pt-6">
+              <h2 className="font-bold mb-2">Переходы к регистрации</h2>
+              <p className="text-sm">Главная: <strong>{view.traffic.landing}</strong> посетителей → открыли вход после главной: <strong>{view.traffic.auth}</strong> ({view.traffic.landing ? Math.round(view.traffic.auth / view.traffic.landing * 100) : 0}%).</p>
+              <p className="text-xs text-muted-foreground mt-2">Открытие входа не означает завершённую регистрацию. Подтверждение почты и ошибки генерации пока отдельно не отслеживаются.</p>
+            </section>
+            <section className="border-t pt-6">
+              <h2 className="font-bold mb-1">Активация новых витрин</h2>
+              <p className="text-xs text-muted-foreground mb-4">Витрины, созданные за выбранный период: их состояние сейчас. Посещения и витрины не смешиваются в одну конверсию.</p>
               <div className="space-y-2">
                 {view.funnel.map((s, i) => {
                   const max = Math.max(view.funnel[0].count, 1);
-                  const weak = s.pctOfPrev !== null && s.pctOfPrev === Math.min(...view.funnel.slice(1).map((f) => f.pctOfPrev ?? 100));
+                  const weak = s.pctOfPrev !== null && s.pctOfPrev < 100 && s.pctOfPrev === Math.min(...view.funnel.slice(1).map((f) => f.pctOfPrev ?? 100));
                   return (
                     <div key={s.label}>
                       <div className="flex justify-between text-sm"><span>{i + 1}. {s.label}</span><span className="font-semibold">{s.count}{s.pctOfPrev !== null && <span className={`ml-2 ${weak ? "text-destructive" : "text-muted-foreground"}`}>{s.pctOfPrev}%</span>}</span></div>
@@ -165,13 +177,14 @@ export default function AdminAnalytics() {
               <section className="rounded-xl bg-card p-4">
                 <h2 className="font-bold mb-3">Откуда приходят (реклама и каналы)</h2>
                 <table className="w-full text-sm">
-                  <thead><tr className="text-left text-muted-foreground"><th className="py-1">Источник</th><th className="text-right">Посетители</th><th className="text-right">Витрины</th><th className="text-right">Конверсия</th></tr></thead>
+                  <thead><tr className="text-left text-muted-foreground"><th className="py-1">Источник</th><th className="text-right">Посетители</th><th className="text-right">Витрины</th></tr></thead>
                   <tbody>
                     {view.sources.map(([s, r]) => (
-                      <tr key={s} className="border-t"><td className="py-1.5 break-all">{s}</td><td className="text-right">{r.visitors}</td><td className="text-right">{r.stores}</td><td className="text-right">{r.visitors ? `${Math.round((r.stores / r.visitors) * 1000) / 10}%` : "—"}</td></tr>
+                      <tr key={s} className="border-t"><td className="py-1.5 break-all">{s}</td><td className="text-right">{r.visitors}</td><td className="text-right">{r.stores}</td></tr>
                     ))}
                   </tbody>
                 </table>
+                <p className="text-xs text-muted-foreground mt-3">Источники новых витрин сохраняются с момента подключения учёта. Старые данные не восстанавливаются; посетители и витрины здесь не являются одной связанной группой.</p>
               </section>
               <section className="rounded-xl bg-card p-4">
                 <h2 className="font-bold mb-3">Популярные страницы</h2>
@@ -185,9 +198,9 @@ export default function AdminAnalytics() {
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <h2 className="font-bold flex-1">Мерчанты</h2>
                 {(["all", "no_products", "no_orders", "active"] as const).map((s) => (
-                  <button key={s} onClick={() => set("stage", s)} className={`px-3 py-1 rounded-full text-xs border ${stageFilter === s ? "bg-foreground text-background" : ""}`}>
+                  <Button variant={stageFilter === s ? "default" : "outline"} size="sm" aria-pressed={stageFilter === s} key={s} onClick={() => set("stage", s)} className="px-3 py-1 rounded-full text-xs">
                     {s === "all" ? "Все" : STAGE_LABEL[s]} ({s === "all" ? view.merchants.length : view.merchants.filter((m) => m.stage === s).length})
-                  </button>
+                  </Button>
                 ))}
               </div>
               <div className="overflow-x-auto">
@@ -196,7 +209,7 @@ export default function AdminAnalytics() {
                   <tbody>
                     {rows.map((m) => (
                       <tr key={m.id} className="border-t align-top">
-                        <td className="py-1.5">{m.slug ? <a href={`/seller/${m.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium hover:underline">{m.name}<ExternalLink className="h-3 w-3" /></a> : m.name}</td>
+                        <td className="py-1.5">{m.slug ? <Link to={`/seller/${m.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium hover:underline">{m.name}<ExternalLink className="h-3 w-3" /></Link> : m.name}</td>
                         <td className="text-xs">{m.profile?.email ?? "—"}{m.profile?.phone && <div>{m.profile.phone}</div>}</td>
                         <td>{m.store_type}</td>
                         <td className="text-xs">{m.acquisition?.source ?? "—"}{m.acquisition?.campaign && <div>{m.acquisition.campaign}</div>}</td>

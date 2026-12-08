@@ -1,3 +1,3 @@
 - Text apparel sizes in `products.unit` are parsed by `apparelSizes.ts`; the chosen size travels as cart custom field «Размер» since there is no variant row.
 - Cart and checkout use orderPricing helpers; guest orders send addon IDs only so the database snapshots authoritative prices and names and charges each unit consistently.
-- Service analytics: `site_visits` is written by `src/lib/siteVisits.ts` (path+UTM query, skips /admin); first-touch source is saved into `farmers.acquisition` on store creation; `/admin/analytics` aggregates client-side via pure helpers in `adminAnalytics.ts` — keeps ad attribution without extra tables.
+- Service analytics uses `siteVisits.ts` for UTM-only page URLs (never auth codes), skips /admin, and saves first-touch into `farmers.acquisition`; `adminAnalytics.ts` keeps visitor transitions separate from store activation cohorts to avoid false conversion rates.
