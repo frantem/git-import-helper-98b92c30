@@ -104,6 +104,7 @@ export type Database = {
       farmers: {
         Row: {
           about_text: string | null
+          acquisition: Json | null
           address_details: string | null
           busy_dates: Json | null
           city: string | null
@@ -148,6 +149,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           about_text?: string | null
+          acquisition?: Json | null
           address_details?: string | null
           busy_dates?: Json | null
           city?: string | null
@@ -191,6 +193,7 @@ export type Database = {
         }
         Update: {
           about_text?: string | null
+          acquisition?: Json | null
           address_details?: string | null
           busy_dates?: Json | null
           city?: string | null

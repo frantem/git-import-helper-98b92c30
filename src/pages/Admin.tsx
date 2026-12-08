@@ -43,6 +43,13 @@ export default function Admin() {
 
         
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <Link to="/admin/analytics" className="flex items-center gap-4 rounded-xl bg-primary/10 p-6 md:col-span-2 lg:col-span-3">
+            <LayoutDashboard className="h-8 w-8 text-primary" />
+            <div>
+              <h3 className="font-bold">Аналитика сервиса</h3>
+              <p className="text-sm text-muted-foreground">Заходы, реклама, воронка мерчантов и кто застрял</p>
+            </div>
+          </Link>
           <Link to="/admin/orders" className="flex items-center gap-4 rounded-xl bg-card p-6 relative">
             <ShoppingBag className="h-8 w-8 text-primary" />
             <div className="flex-1">

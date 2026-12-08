@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import { logVisit } from "@/lib/siteVisits";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -38,6 +39,7 @@ const SellerReviews = lazy(() => import("./pages/SellerReviews"));
 
 const SellerApplication = lazy(() => import("./pages/SellerApplication"));
 const Admin = lazy(() => import("./pages/Admin"));
+const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
 const AdminSellers = lazy(() => import("./pages/admin/AdminSellers"));
 const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
 
@@ -57,10 +59,11 @@ const queryClient = new QueryClient();
 
 /** Запоминает, откуда пришёл посетитель: с личной ссылки продавца или с маркетплейса. */
 const VisitorSourceTracker = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useEffect(() => {
     trackVisitorSource(pathname);
-  }, [pathname]);
+    logVisit(pathname, search);
+  }, [pathname, search]);
   return null;
 };
 
@@ -106,6 +109,7 @@ const App = () => (
                   <Route path="/seller-application" element={<SellerApplication />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/admin" element={<Admin />} />
+                  <Route path="/admin/analytics" element={<AdminAnalytics />} />
                   <Route path="/admin/sellers" element={<AdminSellers />} />
                   <Route path="/admin/orders" element={<AdminOrders />} />
                   

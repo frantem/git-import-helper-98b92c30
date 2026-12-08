@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getFirstTouch } from "@/lib/siteVisits";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, ImageIcon, Loader2, Sparkles, Upload, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -315,6 +316,7 @@ export function SellerOnboarding() {
             theme: fallbackBrand,
             description: businessDescription.trim() || null,
             ...(result.created ? starterDelivery(storeType) : {}),
+            ...(result.created ? { acquisition: (getFirstTouch() ?? { source: "direct", at: new Date().toISOString() }) as never } : {}),
             ...(heroUrl ? { hero_media_url: heroUrl, hero_media_type: "image" } : {}),
           })
           .eq("id", result.id);
